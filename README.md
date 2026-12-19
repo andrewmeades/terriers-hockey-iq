@@ -1,25 +1,12 @@
-# Orillia Terriers U11 Select — Hockey IQ & 128-Card Collector (v2)
+# Orillia Terriers U11 Select — Hockey IQ & 128-Card Collector (v3)
 
 A free, zero-backend, mobile-first hockey positioning trainer and 128-card NHL collector built for the **Orillia Terriers U11 Select** team.
 
-## What's New in v2 (Pass 2)
-- **128 Verified 2026-27 NHL Cards:** 4 Mythic Chase Cards (Connor McDavid, Auston Matthews, Cale Makar, Nathan MacKinnon), 12 Ultra-Rare Holos, 26 All-Star Golds, 38 Silvers, and 48 Base cards (including 18 Toronto Maple Leafs and 27 NHL Goalies).
-- **Mythic Chase Experience:** Pulsing gold/cosmic Mythic border, double NHL Goal Horn + arena crowd roar audio, Mythic Chase Vault Pack in the Pro Shop, and Binder search + Mythic filter.
-- **Mobile UI Polish:** 2-row zero-overlap top header bar and unclipped `NEW!` / `DUPE +⚫` reveal tags floating cleanly above the card.
+## What's New in v3 (Pass 3)
+- **Broadcast Starting 6 Lineup:** Strict position eligibility (`LW/C/RW` Forwards, `LD/RD` Defense, `G` Goalies), zero duplicate clones, **⚡ Best 6** auto-fill, **+1 OVR Natural Position Chemistry Boost**, foil cards on a painted half-ice rink, prominent **TEAM OVR** scoreboard, and **📸 Share Lineup Card** PNG graphic exporter.
+- **Visual Duplicate Card Stacks:** Owned duplicates (`x2`, `x3+`) fan out behind the top card in your Binder like a real hand of hockey cards, with a `🤝 TRADE` tag and `🤝 Tradeable (x2+)` filter tab.
+- **Offline Teammate Trading (`TRD-...`):** Tap any duplicate card (`x2+`) to package 1 spare copy into a short 11-character signed trade code (e.g. `TRD-05-K9P-4X8`) to text to a teammate's parent—unwraps with a full 1-card flip reveal and anti-double-claim protection.
+- **Hidden Coach's Clipboard:** Tap the **Orillia Terriers logo** in the top-left header **5 times** and enter any coach's first name (`Andrew`, `Tim`, `Matt`, `Pat`, or `Dave`) to generate short whiteboard-ready **`OTR-...`** reward codes for bonus packs or specific NHL cards—zero GitHub editing needed!
 
 ## Updating on GitHub Pages
-1. Open your repository root on GitHub.
-2. Click **Add file → Upload files**.
-3. Drag all files from the unzipped folder directly into the upload box (matching filenames are overwritten automatically).
-4. Click **Commit changes** and wait ~60 seconds for GitHub Pages to publish.
-
-## Built-In Coach's Bench Codes
-- `TERRIERS` — Gold All-Star Pack + 50 Pucks
-- `RIMAROUND` — Gold All-Star Pack + 40 Pucks
-- `HOUSE` — Gold All-Star Pack + 25 Pucks
-- `BOXPLUS1` — Ice Pack + 75 Pucks
-- `STOLARZ41` — Maple Leafs Fan Pack + 41 Pucks
-- `BREAKOUT` — Guaranteed NEW Card Pack + 25 Pucks
-- `FINN83` — Gold All-Star Pack + 83 Pucks
-- `MYTHICHUNT` — Mythic Chase Vault Pack + 50 Pucks
-- `WINNING` — +150 Terrier Pucks
+Upload `index.html`, `styles.css`, `app.js`, and `README.md` (or all 8 files) directly into the root of your repository via **Add file → Upload files**, commit, and refresh on your phone after ~60 seconds.

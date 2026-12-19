@@ -1421,3 +1421,402 @@ html, body {
   0% { opacity: 0.98; }
   100% { opacity: 0; }
 }
+
+
+/* =========================================================
+   V3 ADDITIONS: DUPLICATE STACKED CARDS, BROADCAST STARTING 6,
+   OFFLINE TRADING & HIDDEN COACH'S CLIPBOARD
+   ========================================================= */
+
+/* ---------- Visual Duplicate Stacks ("Hand of Cards" in Binder) ---------- */
+.binder-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 10px;
+  padding-top: 6px;
+}
+
+.binder-cell {
+  position: relative;
+  cursor: pointer;
+}
+
+.dupe-stack-wrap {
+  position: relative;
+  z-index: 1;
+  transition: transform 0.14s ease;
+}
+.dupe-stack-wrap:active { transform: scale(0.95); }
+
+/* Real layered card edges fanning out behind duplicates */
+.dupe-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  pointer-events: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(155deg, #1b3147, #0b141e);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.dupe-edge.edge-gold { border-color: rgba(251, 191, 36, 0.72); background: linear-gradient(155deg, #451a03, #0f172a); }
+.dupe-edge.edge-holo { border-color: rgba(244, 114, 182, 0.8); background: linear-gradient(155deg, #3b0764, #0c4a6e); }
+.dupe-edge.edge-mythic { border-color: rgba(253, 224, 71, 0.9); background: linear-gradient(155deg, #581c87, #7c2d12); }
+.dupe-edge.edge-silver { border-color: rgba(226, 232, 240, 0.65); }
+
+/* 2 copies: 1 crisp fanned edge peeking top-right */
+.dupe-stack-wrap.stack-2 .dupe-edge.e1 {
+  transform: translate(5px, -5px) rotate(3.6deg);
+  z-index: -1;
+  opacity: 0.92;
+}
+
+/* 3+ copies: 2 fanned edges creating a thick hand of cards! */
+.dupe-stack-wrap.stack-3 .dupe-edge.e1 {
+  transform: translate(4px, -4px) rotate(3.2deg);
+  z-index: -1;
+  opacity: 0.95;
+}
+.dupe-stack-wrap.stack-3 .dupe-edge.e2 {
+  transform: translate(8px, -8px) rotate(6.4deg);
+  z-index: -2;
+  opacity: 0.78;
+}
+
+.qty-pill {
+  position: absolute;
+  top: -6px;
+  left: -4px;
+  z-index: 8;
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  color: #111827;
+  border: 1.5px solid #fef08a;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.trade-chip-mini {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  background: #0d9488;
+  color: #fff;
+  border: 1px solid #5eead4;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Broadcast Starting 6 Scoreboard & Half-Ice Rink ---------- */
+.lineup-scoreboard {
+  background: linear-gradient(135deg, #0b1f2e 0%, #09131e 55%, #162436 100%);
+  border: 2px solid rgba(20, 184, 166, 0.5);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.ovr-dial {
+  min-width: 78px;
+  background: radial-gradient(circle at top, #134e4a, #06131c 75%);
+  border: 2.5px solid var(--gold-bright);
+  border-radius: 15px;
+  padding: 8px 10px;
+  text-align: center;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.3);
+}
+.ovr-dial .dial-num {
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 0.95;
+  color: var(--gold-bright);
+}
+.ovr-dial .dial-lbl {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #e2e8f0;
+  margin-top: 3px;
+}
+
+.squad-meta {
+  flex: 1;
+  min-width: 0;
+}
+.squad-tier-pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.22);
+  color: #5eead4;
+  border: 1px solid rgba(20, 184, 166, 0.45);
+  margin-bottom: 4px;
+}
+.squad-tier-pill.tier-mythic {
+  background: linear-gradient(90deg, #fde047, #f97316, #ec4899);
+  color: #111827;
+  border: none;
+}
+.squad-tier-pill.tier-gold {
+  background: rgba(251, 191, 36, 0.22);
+  color: var(--gold-bright);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+.squad-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  margin: 0 0 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.squad-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.lineup-ice-v3 {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 18%, #1a3b52 0%, #0d2233 55%, #07131e 100%);
+  border: 2.5px solid rgba(20, 184, 166, 0.5);
+  border-radius: 20px;
+  padding: 14px 9px 16px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.14), 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* Subtle painted ice markings behind the cards */
+.rink-markings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.22;
+}
+.rink-markings .rm-blueline {
+  position: absolute;
+  left: 0; right: 0; top: 47%;
+  height: 5px;
+  background: #38bdf8;
+}
+.rink-markings .rm-goalline {
+  position: absolute;
+  left: 0; right: 0; bottom: 15%;
+  height: 3px;
+  background: #ef4444;
+}
+.rink-markings .rm-circle {
+  position: absolute;
+  top: 14%;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 2px solid #ef4444;
+}
+.rink-markings .rm-circle.left { left: 6%; }
+.rink-markings .rm-circle.right { right: 6%; }
+.rink-markings .rm-crease {
+  position: absolute;
+  left: 50%;
+  bottom: 15%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 44px;
+  border-radius: 96px 96px 0 0;
+  background: rgba(56, 189, 248, 0.35);
+  border: 2px solid #ef4444;
+  border-bottom: none;
+}
+.rink-markings .rm-logo {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: 82px;
+  height: 82px;
+  opacity: 0.22;
+  object-fit: contain;
+}
+
+.lineup-row-lbl {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: rgba(148, 163, 184, 0.85);
+  text-transform: uppercase;
+  margin: 2px 0 6px;
+}
+
+.lineup-row-v3 {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lineup-slot-v3 {
+  flex: 1;
+  max-width: 122px;
+  min-height: 136px;
+  border-radius: 14px;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.14s ease;
+}
+.lineup-slot-v3:active { transform: scale(0.95); }
+
+.lineup-slot-empty {
+  width: 100%;
+  height: 136px;
+  background: rgba(9, 19, 30, 0.72);
+  border: 1.8px dashed rgba(94, 234, 212, 0.4);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  text-align: center;
+}
+.lineup-slot-empty .epos {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--teal-bright);
+  background: rgba(20, 184, 166, 0.16);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.lineup-slot-card {
+  height: 136px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.slot-badge-pos {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #5eead4;
+  border: 1px solid rgba(94, 234, 212, 0.4);
+}
+.slot-badge-pos.natural {
+  background: #14b8a6;
+  color: #042f2e;
+  border-color: #99f6e4;
+}
+
+.lineup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* ---------- Quick Utility Row (4 buttons in v3) ---------- */
+.quick-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+/* ---------- Code Box & Coach Clipboard ---------- */
+.code-display-box {
+  background: #040a10;
+  border: 2px dashed var(--gold-bright);
+  border-radius: 14px;
+  padding: 14px 10px;
+  text-align: center;
+  margin: 10px 0 12px;
+}
+.code-display-box .big-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #fde047;
+  word-break: break-all;
+}
+.code-display-box .code-sub {
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-top: 5px;
+}
+
+.coach-tab-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.coach-tab {
+  background: var(--bg-deep);
+  border: 1.5px solid var(--border);
+  border-radius: 11px;
+  padding: 9px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.coach-tab.active {
+  background: rgba(20, 184, 166, 0.22);
+  border-color: var(--teal-bright);
+  color: #fff;
+}
+
+.picker-row-btn {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 11px;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+.picker-row-btn.in-use {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.10);
+}
+.picker-row-btn.natural-match {
+  border-color: rgba(20, 184, 166, 0.55);
+}
+
+.brand-logo {
+  cursor: pointer;
+  user-select: none;
+}

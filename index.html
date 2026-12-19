@@ -14,11 +14,11 @@
   <div class="toast" id="toast"></div>
 
   <div class="app-shell">
-    <!-- TOP HEADER (2-Row Zero-Overlap Mobile Bar) -->
+    <!-- TOP HEADER (2-Row Zero-Overlap Mobile Bar; 5-Tap Logo = Coach Clipboard) -->
     <header class="topbar">
       <div class="topbar-row1">
         <div class="brand-wrap">
-          <img src="logo.png" alt="Orillia Terriers Logo" class="brand-logo" />
+          <img src="logo.png" alt="Orillia Terriers Logo" class="brand-logo" id="brandLogoBtn" title="Orillia Terriers U11" />
           <div class="brand-text">
             <h1>ORILLIA TERRIERS <span>U11</span></h1>
             <p>Full-Ice Hockey IQ • 128-Card Collector</p>
@@ -64,15 +64,19 @@
         <button class="btn btn-gold btn-sm" id="btnNudgeBackup">BACKUP</button>
       </div>
 
-      <!-- Quick Utility Row -->
-      <div class="quick-row">
+      <!-- Quick Utility Row (4 Buttons: Coach Code, Trade, Backup, Shop) -->
+      <div class="quick-row-4">
         <button class="quick-btn" id="btnOpenCoachCode">
           <span class="ico">🎟️</span>
           <span>Coach Code</span>
         </button>
+        <button class="quick-btn" id="btnOpenTradeHub">
+          <span class="ico">🤝</span>
+          <span>Trade Card</span>
+        </button>
         <button class="quick-btn" id="btnOpenBackup">
           <span class="ico">🛡️</span>
-          <span>Save / Backup</span>
+          <span>Backup</span>
         </button>
         <button class="quick-btn" id="btnQuickShop">
           <span class="ico">🏪</span>
@@ -229,7 +233,7 @@
       </div>
     </section>
 
-    <!-- VIEW 4: 128-CARD BINDER -->
+    <!-- VIEW 4: 128-CARD BINDER (WITH STACKED DUPLICATES & TRADING) -->
     <section class="view" id="viewBinder">
       <!-- Personal Upgradeable Terriers Card -->
       <div class="panel">
@@ -252,13 +256,17 @@
 
       <div class="section-title">
         <span>🃏 NHL Card Binder (<span id="binderCount">0/128</span>)</span>
-        <button class="btn btn-ghost btn-sm" id="btnBinderBackup">🛡️ Backup Key</button>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-teal btn-sm" id="btnBinderTrade">🤝 Trade</button>
+          <button class="btn btn-ghost btn-sm" id="btnBinderBackup">🛡️ Backup</button>
+        </div>
       </div>
 
       <input type="text" class="binder-search" id="inpBinderSearch" placeholder="🔍 Search player, team (e.g. TOR), or #..." />
 
       <div class="filter-row" id="binderFilters">
         <button class="zone-pill active" data-filter="all">All (128)</button>
+        <button class="zone-pill" data-filter="dupes">🤝 Tradeable (x2+)</button>
         <button class="zone-pill mythic-filter" data-filter="mythic">🔥 Mythic (4)</button>
         <button class="zone-pill" data-filter="holo">🌈 Holo (12)</button>
         <button class="zone-pill" data-filter="tor">🍁 Leafs (18)</button>
@@ -286,32 +294,61 @@
       <div class="shop-grid" id="shopGrid"></div>
     </section>
 
-    <!-- VIEW 6: STARTING 6 LINEUP -->
+    <!-- VIEW 6: BROADCAST STARTING 6 LINEUP -->
     <section class="view" id="viewLineup">
-      <div class="section-title">
-        <span>⭐ My Starting 6 Lineup</span>
-        <span style="color:var(--gold-bright);" id="lineupOvr">Team OVR: --</span>
+      <!-- Scoreboard Header -->
+      <div class="lineup-scoreboard">
+        <div class="ovr-dial">
+          <div class="dial-num" id="lineupOvrNum">--</div>
+          <div class="dial-lbl">TEAM OVR</div>
+        </div>
+        <div class="squad-meta">
+          <span class="squad-tier-pill" id="squadTierPill">BUILD YOUR SQUAD</span>
+          <div class="squad-title" id="squadTitle">Terrier #83's Starting 6</div>
+          <p class="squad-sub" id="squadSub">0/6 Filled • Strict positions &amp; no clones!</p>
+        </div>
+        <button class="btn btn-gold btn-sm" id="btnAutoFillLineup" title="Auto-fill your highest OVR legal 6">
+          ⚡ Best 6
+        </button>
       </div>
 
-      <div class="lineup-ice">
-        <div style="text-align:center;font-size:10px;font-weight:900;color:var(--teal-bright);letter-spacing:1px;margin-bottom:8px;">
-          OFFENSE (TAP ANY SLOT TO PICK A CARD)
+      <!-- Broadcast Half-Ice Rink -->
+      <div class="lineup-ice-v3">
+        <div class="rink-markings">
+          <div class="rm-circle left"></div>
+          <div class="rm-circle right"></div>
+          <div class="rm-blueline"></div>
+          <img src="logo.png" alt="" class="rm-logo" />
+          <div class="rm-goalline"></div>
+          <div class="rm-crease"></div>
         </div>
-        <div class="lineup-row">
-          <div class="lineup-slot" data-slot="LW" id="slotLW"></div>
-          <div class="lineup-slot" data-slot="C" id="slotC"></div>
-          <div class="lineup-slot" data-slot="RW" id="slotRW"></div>
+
+        <div class="lineup-row-lbl">▲ FORWARDS (LW • C • RW) ▲</div>
+        <div class="lineup-row-v3">
+          <div class="lineup-slot-v3" data-slot="LW" id="slotLW"></div>
+          <div class="lineup-slot-v3" data-slot="C" id="slotC"></div>
+          <div class="lineup-slot-v3" data-slot="RW" id="slotRW"></div>
         </div>
-        <div class="lineup-row">
-          <div class="lineup-slot" data-slot="LD" id="slotLD"></div>
-          <div class="lineup-slot" data-slot="RD" id="slotRD"></div>
+
+        <div class="lineup-row-lbl">🛡️ DEFENSE PAIR (LD • RD)</div>
+        <div class="lineup-row-v3">
+          <div class="lineup-slot-v3" data-slot="LD" id="slotLD"></div>
+          <div class="lineup-slot-v3" data-slot="RD" id="slotRD"></div>
         </div>
-        <div class="lineup-row" style="margin-bottom:0;">
-          <div class="lineup-slot" data-slot="G" id="slotG"></div>
+
+        <div class="lineup-row-lbl">🥅 STARTING GOALIE (G)</div>
+        <div class="lineup-row-v3" style="margin-bottom:0;">
+          <div class="lineup-slot-v3" data-slot="G" id="slotG"></div>
         </div>
       </div>
 
-      <button class="btn btn-teal btn-full" id="btnShareLineup">📋 Copy Starting 6 for Team Chat</button>
+      <div class="lineup-actions">
+        <button class="btn btn-gold" id="btnShareLineupImage">📸 Share Lineup Card</button>
+        <button class="btn btn-teal" id="btnShareLineup">📋 Copy Text</button>
+      </div>
+      <p style="text-align:center;font-size:11px;color:var(--text-muted);margin:0;">
+        ✨ Fill all 6 spots in their exact natural positions (LW/C/RW/LD/RD/G) for a <strong>+1 OVR Chemistry Boost</strong>!
+      </p>
     </section>
 
     <!-- BOTTOM NAVIGATION -->
@@ -323,7 +360,7 @@
     </nav>
   </div>
 
-  <!-- STACKED 1-BY-1 PACK OPENING OVERLAY -->
+  <!-- STACKED 1-BY-1 PACK & TRADE REVEAL OVERLAY -->
   <div class="overlay" id="packOverlay">
     <!-- Phase 1: Sealed Foil Pack -->
     <div id="packSealedPhase" style="text-align:center;">
@@ -331,13 +368,13 @@
         ORILLIA TERRIERS CARD PACK
       </div>
       <div class="foil-pack" id="foilPackEl">
-        <div style="font-size:11px;font-weight:900;letter-spacing:1.2px;color:#fff;background:rgba(0,0,0,0.45);padding:4px 10px;border-radius:999px;">
+        <div style="font-size:11px;font-weight:900;letter-spacing:1.2px;color:#fff;background:rgba(0,0,0,0.45);padding:4px 10px;border-radius:999px;" id="packEditionBadge">
           2026-27 • 128-CARD SET
         </div>
         <img src="logo.png" alt="Orillia Terriers" class="pack-logo" />
         <div style="text-align:center;">
           <div style="font-size:16px;font-weight:900;color:#fff;" id="packBannerLabel">ICE PACK</div>
-          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">3 Collectible NHL Cards</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;" id="packCountSub">3 Collectible NHL Cards</div>
         </div>
       </div>
       <p style="margin:14px 0 0;font-size:13px;font-weight:800;color:var(--teal-bright);">
@@ -374,9 +411,9 @@
       </button>
     </div>
 
-    <!-- Phase 3: 3-Card Pack Recap -->
+    <!-- Phase 3: Pack Recap -->
     <div id="packRecapPhase" style="display:none;text-align:center;width:100%;max-width:440px;">
-      <h2 style="margin:0 0 4px;font-size:20px;font-weight:900;color:var(--gold-bright);">PACK COMPLETE!</h2>
+      <h2 style="margin:0 0 4px;font-size:20px;font-weight:900;color:var(--gold-bright);" id="packRecapTitle">PACK COMPLETE!</h2>
       <p id="packRecapSummary" style="margin:0 0 8px;font-size:12.5px;color:#cbd5e1;"></p>
       <div class="recap-row" id="packRecapGrid"></div>
       <div style="display:flex;flex-direction:column;gap:8px;">
@@ -386,12 +423,63 @@
     </div>
   </div>
 
-  <!-- MODAL: FULL CARD INSPECTOR -->
+  <!-- MODAL: FULL CARD INSPECTOR (WITH TRADE DUPLICATE ACTION) -->
   <div class="modal-backdrop" id="modalInspect">
     <div class="modal-box" style="background:transparent;border:none;box-shadow:none;padding:0;max-width:320px;text-align:center;">
       <div id="inspectCardSlot"></div>
-      <p style="font-size:11.5px;color:#cbd5e1;margin:10px 0 10px;">Tip: Drag or tilt across the card for foil shimmer!</p>
+      <div id="inspectOwnedInfo" style="font-size:11.5px;color:#cbd5e1;margin:9px 0 8px;font-weight:700;"></div>
+      <button class="btn btn-gold btn-full" id="btnStartTradeFromInspect" style="display:none;margin-bottom:8px;">
+        🤝 Trade 1 Extra Copy to a Teammate
+      </button>
       <button class="btn btn-ghost btn-full" id="btnCloseInspect">Close</button>
+    </div>
+  </div>
+
+  <!-- MODAL: TRADE HUB (REDEEM CODE + RECENT SENT TRADES) -->
+  <div class="modal-backdrop" id="modalTradeHub">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🤝 Teammate Card Trading</h3>
+        <button class="icon-btn" id="btnCloseTradeHub">✕</button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;line-height:1.4;">
+        Got a <strong>TRD-...</strong> trade code from a teammate? Paste it below to unwrap your traded card! To send a card, tap any duplicate (<strong>x2+</strong>) in your Binder.
+      </p>
+      <div class="field">
+        <label for="inpTradeCode">Enter Teammate Trade Code</label>
+        <input type="text" id="inpTradeCode" placeholder="e.g. TRD-05-K9P-4X8" style="text-transform:uppercase;font-family:monospace;font-weight:800;" />
+      </div>
+      <button class="btn btn-teal btn-full" id="btnRedeemTradeCode">🎁 UNWRAP TRADED CARD</button>
+
+      <div id="recentTradesSection" style="display:none;margin-top:14px;">
+        <hr style="border:none;border-top:1px solid var(--border);margin:0 0 10px;" />
+        <div style="font-size:11.5px;font-weight:900;color:var(--gold-bright);margin-bottom:6px;text-transform:uppercase;">
+          Your Recent Outgoing Trade Codes
+        </div>
+        <div id="recentTradesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GENERATED OUTGOING TRADE CODE -->
+  <div class="modal-backdrop" id="modalTradeCodeOut">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🤝 Trade Code Ready!</h3>
+        <button class="icon-btn" id="btnCloseTradeOut">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 6px;line-height:1.4;" id="tradeOutDesc">
+        1 extra copy was packaged into this trade code. Text it to your teammate's parent!
+      </p>
+      <div class="code-display-box">
+        <div class="big-code" id="tradeOutCodeText">TRD-00-AAA-000</div>
+        <div class="code-sub" id="tradeOutSub">One-time teammate trade code</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <button class="btn btn-teal btn-sm" id="btnCopyTradeOut">📋 Copy Code</button>
+        <button class="btn btn-gold btn-sm" id="btnShareTradeOut">💬 Text / Share</button>
+      </div>
+      <button class="btn btn-ghost btn-full btn-sm" id="btnDoneTradeOut">Done</button>
     </div>
   </div>
 
@@ -425,7 +513,7 @@
     </div>
   </div>
 
-  <!-- MODAL: COACH CODES -->
+  <!-- MODAL: COACH CODES (SUPPORTS STATIC + OTR-... CLIPBOARD CODES) -->
   <div class="modal-backdrop" id="modalCoachCode">
     <div class="modal-box">
       <div class="modal-head">
@@ -433,13 +521,102 @@
         <button class="icon-btn" id="btnCloseCoachCode">✕</button>
       </div>
       <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">
-        Got a secret code from Coach after practice or a game? Type it here to unlock bonus packs &amp; Terrier Pucks!
+        Got a secret code from Coach Andrew, Tim, Matt, Pat, or Dave? Type it here to unlock bonus packs, cards &amp; Terrier Pucks!
       </p>
       <div class="field">
-        <label for="inpCoachCode">Secret Code</label>
-        <input type="text" id="inpCoachCode" placeholder="e.g. RIMAROUND" style="text-transform:uppercase;" />
+        <label for="inpCoachCode">Secret Code or Whiteboard Code (OTR-...)</label>
+        <input type="text" id="inpCoachCode" placeholder="e.g. RIMAROUND or OTR-..." style="text-transform:uppercase;font-family:monospace;font-weight:800;" />
       </div>
       <button class="btn btn-gold btn-full" id="btnRedeemCode">CLAIM REWARD</button>
+    </div>
+  </div>
+
+  <!-- MODAL: HIDDEN COACH'S CLIPBOARD — PIN LOGIN -->
+  <div class="modal-backdrop" id="modalCoachPin">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📋 Coaches Only</h3>
+        <button class="icon-btn" id="btnCloseCoachPin">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">
+        Enter your coach first name to unlock the Orillia Terriers U11 Reward Code Generator.
+      </p>
+      <div class="field">
+        <label for="inpCoachPin">Coach Name PIN</label>
+        <input type="password" id="inpCoachPin" placeholder="Enter coach name..." autocomplete="off" />
+      </div>
+      <button class="btn btn-teal btn-full" id="btnUnlockClipboard">UNLOCK CLIPBOARD</button>
+    </div>
+  </div>
+
+  <!-- MODAL: HIDDEN COACH'S CLIPBOARD — REWARD GENERATOR -->
+  <div class="modal-backdrop" id="modalCoachClipboard">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="clipboardCoachTitle">📋 Coach's Clipboard</h3>
+        <button class="icon-btn" id="btnCloseClipboard">✕</button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">
+        Generate a short whiteboard-ready <strong>OTR-...</strong> code on the spot—works offline on every player's phone with zero GitHub edits!
+      </p>
+
+      <div class="coach-tab-row">
+        <button class="coach-tab active" id="tabCoachPack" data-cmode="pack">🎁 Bonus Pack</button>
+        <button class="coach-tab" id="tabCoachCard" data-cmode="card">🃏 Specific NHL Card</button>
+      </div>
+
+      <div id="coachPackPanel">
+        <div class="field">
+          <label for="selCoachPack">Select Reward Pack</label>
+          <select id="selCoachPack">
+            <option value="1">🏆 All-Star Gold Pack</option>
+            <option value="2">🍁 Maple Leafs Fan Pack</option>
+            <option value="3">✨ Guaranteed NEW Pack</option>
+            <option value="4">🌈 Ultra-Rare Holo Pack</option>
+            <option value="5">🔥 Mythic Chase Vault Pack</option>
+            <option value="6">🥅 Goalie Vault Pack</option>
+            <option value="7">🛡️ Defensemen Pack</option>
+            <option value="8">🚀 Forwards Pack</option>
+            <option value="0">🏒 Standard Terriers Ice Pack</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="coachCardPanel" style="display:none;">
+        <div class="field">
+          <label for="inpCoachCardFilter">Filter 128 NHL Cards</label>
+          <input type="text" id="inpCoachCardFilter" placeholder="Type name or team (e.g. Stolarz, TOR)..." />
+        </div>
+        <div class="field">
+          <label for="selCoachCard">Select Specific Card to Award</label>
+          <select id="selCoachCard"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="selCoachPucks">Optional Bonus Terrier Pucks</label>
+        <select id="selCoachPucks">
+          <option value="0">No Extra Pucks (0 ⚫)</option>
+          <option value="1">+25 ⚫ Terrier Pucks</option>
+          <option value="2" selected>+50 ⚫ Terrier Pucks</option>
+          <option value="3">+100 ⚫ Terrier Pucks</option>
+          <option value="4">+150 ⚫ Terrier Pucks</option>
+          <option value="5">+250 ⚫ Terrier Pucks</option>
+        </select>
+      </div>
+
+      <button class="btn btn-gold btn-full" id="btnGenCoachCode">⚡ GENERATE WHITEBOARD CODE</button>
+
+      <div id="coachCodeOutputWrap" style="display:none;">
+        <div class="code-display-box">
+          <div class="big-code" id="coachGenCodeText">OTR-P12A-K7-4M9</div>
+          <div class="code-sub" id="coachGenCodeDesc">Write on the dressing-room whiteboard or text parents!</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn btn-teal btn-sm" id="btnCopyCoachGen">📋 Copy Code</button>
+          <button class="btn btn-gold btn-sm" id="btnShareCoachGen">💬 Text / Share</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -477,6 +654,10 @@
         <h3 id="slotPickerTitle">Pick Player for Slot</h3>
         <button class="icon-btn" id="btnCloseSlotPicker">✕</button>
       </div>
+      <p id="slotPickerHint" style="font-size:11.5px;color:var(--text-muted);margin:0 0 10px;"></p>
+      <button class="btn btn-danger btn-sm btn-full" id="btnClearSlot" style="display:none;margin-bottom:10px;">
+        🗑️ Remove Player From This Slot
+      </button>
       <div id="slotPickerList" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   </div>

@@ -1,11 +1,25 @@
 // =========================================================
-// ORILLIA TERRIERS U11 SELECT — MAIN APPLICATION ENGINE V2
-// 128 NHL Cards + 4 Mythic Chase Cards + Full-Ice Playbook
+// ORILLIA TERRIERS U11 SELECT — MAIN APPLICATION ENGINE V3
+// 128 NHL Cards + 4 Mythic Chase + Broadcast Starting 6 +
+// Visual Duplicate Stacks + Offline Trading + Coach Clipboard
 // =========================================================
 (function () {
   const STORAGE_KEY = "terriers_u11_state_v2_128";
   const TOTAL_CARDS = window.NHL_CARDS.length;
   const MYTHIC_TOTAL = window.NHL_CARDS.filter((c) => c.rarity === "mythic").length;
+
+  // Authorized Select Coaching Staff (case-insensitive Name PINs for 5-tap logo Clipboard)
+  const COACH_ROSTER = {
+    ANDREW: { code: "A", name: "Coach Andrew" },
+    TIM:    { code: "T", name: "Coach Tim" },
+    MATT:   { code: "M", name: "Coach Matt" },
+    PAT:    { code: "P", name: "Coach Pat" },
+    DAVE:   { code: "D", name: "Coach Dave" }
+  };
+  const COACH_BY_CHAR = { A: "Coach Andrew", T: "Coach Tim", M: "Coach Matt", P: "Coach Pat", D: "Coach Dave" };
+
+  const PACK_CODE_MAP = ["ice", "gold", "leafs", "newcard", "holo", "mythic", "goalie", "defense", "forward"];
+  const PUCK_TIER_MAP = [0, 25, 50, 100, 150, 250];
 
   const COACH_CODES = {
     TERRIERS:   { pack: "gold",    pucks: 50,  msg: "Go Terriers! Gold All-Star Pack + 50 Pucks!" },
@@ -42,8 +56,10 @@
       totalCorrect: 0,
       totalAnswered: 0,
       cards: {},         // { cardId: count }
-      mastered: {},      // { defense: true, goalie: true, center: true, wingers: true, mix: true }
+      mastered: {},      // { defense: true, ... }
       redeemedCodes: {}, // { CODE: true }
+      claimedTrades: {}, // { TRD_NORMALIZED: true }
+      sentTrades: [],    // [{ code, cardName, cardId, ts }]
       lineup: { LW: null, C: null, RW: null, LD: null, RD: null, G: null },
       voiceOn: true,
       sfxOn: true,
@@ -64,9 +80,12 @@
         state.cards = state.cards || {};
         state.mastered = state.mastered || {};
         state.redeemedCodes = state.redeemedCodes || {};
+        state.claimedTrades = state.claimedTrades || {};
+        state.sentTrades = Array.isArray(state.sentTrades) ? state.sentTrades : [];
         state.lineup = Object.assign({ LW: null, C: null, RW: null, LD: null, RD: null, G: null }, state.lineup || {});
       }
     } catch (_) {}
+    sanitizeLineup();
     window.AppState = state;
   }
 
@@ -87,7 +106,25 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+  }
+
+  function copyOrPrompt(text, successMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(successMsg))
+        .catch(() => prompt("Copy this:", text));
+    } else {
+      prompt("Copy this:", text);
+    }
+  }
+
+  function shareText(title, text) {
+    if (navigator.share) {
+      navigator.share({ title, text }).catch(() => {});
+    } else {
+      copyOrPrompt(text, "Copied! Paste into a text or team chat!");
+    }
   }
 
   function uniqueCardCount() {
@@ -153,10 +190,105 @@
     };
   }
 
+  // ---------- Offline Signed Code Engine (TRD-... Trades & OTR-... Coach Rewards) ----------
+  const NONCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  function randomNonce(len) {
+    let out = "";
+    for (let i = 0; i < len; i++) {
+      out += NONCE_ALPHABET[Math.floor(Math.random() * NONCE_ALPHABET.length)];
+    }
+    return out;
+  }
+
+  // Deterministic salted FNV-1a 32-bit signature (3 base36 chars = 46,656 combinations)
+  function computeSig3(payload) {
+    const str = "ORILLIA-TERRIERS-U11-26:" + payload;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return ((h >>> 0) % 46656).toString(36).toUpperCase().padStart(3, "0");
+  }
+
+  function generateTradeCode(cardId) {
+    const cid36 = Number(cardId).toString(36).toUpperCase().padStart(2, "0");
+    const nonce = randomNonce(3);
+    const body = "T" + cid36 + nonce;
+    const sig = computeSig3(body);
+    return `TRD-${cid36}-${nonce}-${sig}`;
+  }
+
+  function parseTradeCode(raw) {
+    const clean = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!clean.startsWith("TRD") || clean.length !== 11) return null;
+    const cid36 = clean.slice(3, 5);
+    const nonce = clean.slice(5, 8);
+    const sig = clean.slice(8, 11);
+    const body = "T" + cid36 + nonce;
+    if (computeSig3(body) !== sig) return null;
+    const cardId = parseInt(cid36, 36);
+    const card = getCardById(cardId);
+    if (!card || card.isPersonal) return null;
+    return { normalized: clean, cardId, card, nonce };
+  }
+
+  function generateCoachPackCode(packIdx, puckTierIdx, coachChar) {
+    const nonce = randomNonce(2);
+    const body = `P${packIdx}${puckTierIdx}${coachChar}${nonce}`;
+    const sig = computeSig3(body);
+    return `OTR-P${packIdx}${puckTierIdx}${coachChar}-${nonce}-${sig}`;
+  }
+
+  function generateCoachCardCode(cardId, puckTierIdx, coachChar) {
+    const cid36 = Number(cardId).toString(36).toUpperCase().padStart(2, "0");
+    const nonce = randomNonce(2);
+    const body = `C${cid36}${puckTierIdx}${coachChar}${nonce}`;
+    const sig = computeSig3(body);
+    return `OTR-C${cid36}${puckTierIdx}${coachChar}-${nonce}-${sig}`;
+  }
+
+  function parseCoachDynamicCode(raw) {
+    const clean = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!clean.startsWith("OTR")) return null;
+    const kind = clean[3];
+    if (kind === "P" && clean.length === 12) {
+      const packIdx = Number(clean[4]);
+      const puckTier = Number(clean[5]);
+      const coachChar = clean[6];
+      const nonce = clean.slice(7, 9);
+      const sig = clean.slice(9, 12);
+      const body = `P${packIdx}${puckTier}${coachChar}${nonce}`;
+      if (computeSig3(body) !== sig) return null;
+      const packType = PACK_CODE_MAP[packIdx];
+      const pucks = PUCK_TIER_MAP[puckTier];
+      const coachName = COACH_BY_CHAR[coachChar];
+      if (!packType || pucks === undefined || !coachName) return null;
+      return { normalized: clean, kind: "pack", packType, pucks, coachName };
+    }
+    if (kind === "C" && clean.length === 13) {
+      const cid36 = clean.slice(4, 6);
+      const puckTier = Number(clean[6]);
+      const coachChar = clean[7];
+      const nonce = clean.slice(8, 10);
+      const sig = clean.slice(10, 13);
+      const body = `C${cid36}${puckTier}${coachChar}${nonce}`;
+      if (computeSig3(body) !== sig) return null;
+      const cardId = parseInt(cid36, 36);
+      const card = getCardById(cardId);
+      const pucks = PUCK_TIER_MAP[puckTier];
+      const coachName = COACH_BY_CHAR[coachChar];
+      if (!card || card.isPersonal || pucks === undefined || !coachName) return null;
+      return { normalized: clean, kind: "card", card, cardId, pucks, coachName };
+    }
+    return null;
+  }
+
   // ---------- 3-Layer Save Shield (Compact OT2- Locker Key) ----------
   function encodeLockerKey() {
     const payload = {
-      v: 3,
+      v: 4,
       n: state.name,
       j: state.num,
       p: state.pos,
@@ -169,6 +301,7 @@
       c: state.cards,
       m: Object.keys(state.mastered).filter((k) => state.mastered[k]),
       rc: Object.keys(state.redeemedCodes).filter((k) => state.redeemedCodes[k]),
+      ct: Object.keys(state.claimedTrades).filter((k) => state.claimedTrades[k]),
       l: state.lineup
     };
     const json = JSON.stringify(payload);
@@ -195,7 +328,10 @@
     (d.m || []).forEach((k) => { state.mastered[k] = true; });
     state.redeemedCodes = {};
     (d.rc || []).forEach((k) => { state.redeemedCodes[k] = true; });
+    state.claimedTrades = {};
+    (d.ct || []).forEach((k) => { state.claimedTrades[k] = true; });
     state.lineup = Object.assign({ LW: null, C: null, RW: null, LD: null, RD: null, G: null }, d.l || {});
+    sanitizeLineup();
     state.cardsSinceBackup = 0;
     state.needsBackupNudge = false;
   }
@@ -265,7 +401,7 @@
     `;
   }
 
-  function renderMiniCardHTML(card, count, locked = false) {
+  function renderMiniCardHTML(card, count, locked = false, showStackEdges = false) {
     const isMythicLocked = locked && card.rarity === "mythic";
     const bgStyle = locked
       ? ""
@@ -282,18 +418,33 @@
              <span style="font-size:16px;">#${card.num}</span>
            </div>`;
 
-    return `
+    const cardInner = `
       <div class="hockey-card mini-card rarity-${locked ? "base" : card.rarity} ${locked ? "locked" : ""} ${isMythicLocked ? "locked-mythic" : ""}" style="${bgStyle}">
-        ${count > 1 ? `<span class="qty-pill">x${count}</span>` : ""}
         <div class="card-stripes"></div>
         ${locked ? "" : `<div class="card-holo-sheen"></div>`}
         <div class="mini-top">
-          <span style="opacity:${count > 1 ? 0 : 0.9};">${isMythicLocked ? "MYTHIC" : card.team}</span>
+          <span>${isMythicLocked ? "MYTHIC" : card.team}</span>
           <span style="color:var(--gold-bright);">${locked ? "??" : card.ovr}</span>
         </div>
         <div class="mini-img-wrap">${imgHTML}</div>
         <div class="mini-name">${locked ? (isMythicLocked ? "MYTHIC CHASE" : "???") : card.name}</div>
         <div class="mini-sub">${card.pos} • #${card.num}</div>
+      </div>
+    `;
+
+    if (!showStackEdges || locked || count < 2) {
+      return cardInner;
+    }
+
+    const stackClass = count >= 3 ? "stack-3" : "stack-2";
+    const edgeClass = "edge-" + card.rarity;
+    return `
+      <div class="dupe-stack-wrap ${stackClass}">
+        <span class="qty-pill">x${count}</span>
+        <span class="trade-chip-mini">🤝 TRADE</span>
+        ${count >= 3 ? `<div class="dupe-edge e2 ${edgeClass}"></div>` : ""}
+        <div class="dupe-edge e1 ${edgeClass}"></div>
+        ${cardInner}
       </div>
     `;
   }
@@ -944,8 +1095,25 @@
     });
   }
 
-  // ---------- Pack Rolling (5 Tiers: Base, Silver, Gold, Holo, Mythic!) ----------
+  // ---------- Pack Rolling & Single-Card Special Reveals (Trades / Coach Cards) ----------
   let activePack = null;
+
+  function grantCardToBinder(card) {
+    const prev = state.cards[card.id] || 0;
+    const isNew = prev === 0;
+    state.cards[card.id] = prev + 1;
+    let dupePucks = 0;
+    if (isNew) {
+      state.cardsSinceBackup++;
+    } else {
+      dupePucks = window.RARITY_META[card.rarity].dupePucks;
+      state.pucks += dupePucks;
+    }
+    if (card.rarity === "holo" || card.rarity === "mythic" || state.cardsSinceBackup >= 6) {
+      state.needsBackupNudge = true;
+    }
+    return { card, isNew, dupePucks };
+  }
 
   function rollPackCards(packType) {
     const all = window.NHL_CARDS;
@@ -974,7 +1142,6 @@
         rollByWeights(0.03, 0.17, 0.55, 0.25)
       ];
     } else if (packType === "mythic") {
-      // Mythic Chase Vault Pack: 18% shot at Mythic on slot 3 + guaranteed Gold/Holo/Mythic!
       chosen = [
         rollByWeights(0.02, 0.14, 0.44, 0.40),
         rollByWeights(0.04, 0.22, 0.54, 0.20),
@@ -1009,7 +1176,6 @@
         guaranteed
       ];
     } else {
-      // Standard Ice Pack (~1.5% Mythic shot on Card #3!)
       chosen = [
         rollByWeights(0.005, 0.035, 0.15, 0.36),
         rollByWeights(0.008, 0.052, 0.20, 0.38),
@@ -1017,32 +1183,17 @@
       ];
     }
 
-    // Sort so RAREST card is always saved for Card #3!
     chosen.sort((a, b) => window.RARITY_META[a.rarity].rank - window.RARITY_META[b.rarity].rank);
 
     let totalDupePucks = 0;
-    let pulledBig = false;
     let newCount = 0;
     const pulls = chosen.map((card) => {
-      const prev = state.cards[card.id] || 0;
-      const isNew = prev === 0;
-      state.cards[card.id] = prev + 1;
-      let dupePucks = 0;
-      if (isNew) {
-        newCount++;
-        state.cardsSinceBackup++;
-      } else {
-        dupePucks = window.RARITY_META[card.rarity].dupePucks;
-        totalDupePucks += dupePucks;
-        state.pucks += dupePucks;
-      }
-      if (card.rarity === "holo" || card.rarity === "mythic") pulledBig = true;
-      return { card, isNew, dupePucks };
+      const res = grantCardToBinder(card);
+      if (res.isNew) newCount++;
+      totalDupePucks += res.dupePucks;
+      return res;
     });
 
-    if (pulledBig || state.cardsSinceBackup >= 6) {
-      state.needsBackupNudge = true;
-    }
     saveState();
     refreshHeader();
     return { type: packType, pulls, idx: 0, flipped: false, totalDupePucks, newCount };
@@ -1061,11 +1212,13 @@
     forward: { title: "FORWARDS PACK",          label: "SNIPER PACK",     cls: "" }
   };
 
-  function openPackModal(packType) {
+  function openPackModal(packType, customHeader = null) {
     activePack = rollPackCards(packType);
     const meta = PACK_TITLES[packType] || PACK_TITLES.ice;
-    $("packTypeTitle").textContent = meta.title;
+    $("packTypeTitle").textContent = customHeader || meta.title;
+    $("packEditionBadge").textContent = "2026-27 • 128-CARD SET";
     $("packBannerLabel").textContent = meta.label;
+    $("packCountSub").textContent = "3 Collectible NHL Cards";
     $("foilPackEl").className = "foil-pack " + meta.cls;
 
     $("packSealedPhase").style.display = "block";
@@ -1073,6 +1226,33 @@
     $("packRecapPhase").style.display = "none";
     $("packOverlay").classList.add("open");
 
+    window.TerriersAudio.startPackSuspense();
+  }
+
+  // Dramatic 1-Card Unwrap for Teammate Trades & Coach Specific Card Rewards
+  function openSingleCardReveal(card, titleText, bannerLabel, packCls = "pack-gold") {
+    const res = grantCardToBinder(card);
+    saveState();
+    refreshHeader();
+    activePack = {
+      type: "single",
+      pulls: [res],
+      idx: 0,
+      flipped: false,
+      totalDupePucks: res.dupePucks,
+      newCount: res.isNew ? 1 : 0,
+      customBanner: titleText
+    };
+    $("packTypeTitle").textContent = titleText;
+    $("packEditionBadge").textContent = "SPECIAL DELIVERY";
+    $("packBannerLabel").textContent = bannerLabel;
+    $("packCountSub").textContent = "1 Special Collectible NHL Card";
+    $("foilPackEl").className = "foil-pack " + packCls;
+
+    $("packSealedPhase").style.display = "block";
+    $("packRevealPhase").style.display = "none";
+    $("packRecapPhase").style.display = "none";
+    $("packOverlay").classList.add("open");
     window.TerriersAudio.startPackSuspense();
   }
 
@@ -1092,8 +1272,10 @@
     $("stackGhost1").style.display = remaining >= 1 ? "block" : "none";
     $("stackGhost2").style.display = remaining >= 2 ? "block" : "none";
 
-    $("revealHeader").textContent = `CARD ${activePack.idx + 1} OF ${activePack.pulls.length} — TAP TO REVEAL!`;
-    $("revealHint").textContent = remaining === 0 ? "Final card of the pack! Could it be a MYTHIC?!" : "Tap the card to flip it over!";
+    $("revealHeader").textContent = activePack.pulls.length === 1
+      ? (activePack.customBanner || "SPECIAL CARD — TAP TO REVEAL!")
+      : `CARD ${activePack.idx + 1} OF ${activePack.pulls.length} — TAP TO REVEAL!`;
+    $("revealHint").textContent = remaining === 0 ? "Tap the card to flip it over!" : "Tap the card to flip it over!";
 
     const flipEl = $("flipCardEl");
     flipEl.className = "flip-container";
@@ -1113,7 +1295,6 @@
       $("revealTeaseText").textContent = "TAP TO REVEAL";
     }
 
-    // Place NEW / DUPE pill cleanly ABOVE the card (never clipped inside overflow:hidden!)
     const tagCls = pull.isNew
       ? (pull.card.rarity === "mythic" ? "mythic-new" : "new")
       : "dupe";
@@ -1161,12 +1342,12 @@
         : `${pull.card.name.toUpperCase()} (${pull.card.ovr} OVR)!`;
       $("revealHint").textContent = activePack.idx + 1 < activePack.pulls.length
         ? "👈 Swipe card left/right or tap button for next card!"
-        : "👈 Swipe or tap button to finish pack!";
+        : "👈 Swipe or tap button to finish!";
 
       const nextBtn = $("btnNextRevealCard");
       nextBtn.textContent = activePack.idx + 1 < activePack.pulls.length
         ? "Next Card →"
-        : "See Pack Recap →";
+        : (activePack.pulls.length === 1 ? "Add to Binder ✓" : "See Pack Recap →");
       nextBtn.style.display = "flex";
     }, delay);
   }
@@ -1180,7 +1361,8 @@
     setTimeout(() => {
       activePack.idx++;
       if (activePack.idx >= activePack.pulls.length) {
-        showPackRecap();
+        if (activePack.pulls.length === 1) closePackOverlay(false);
+        else showPackRecap();
       } else {
         renderRevealCard();
       }
@@ -1190,6 +1372,7 @@
   function showPackRecap() {
     $("packRevealPhase").style.display = "none";
     $("packRecapPhase").style.display = "block";
+    $("packRecapTitle").textContent = "PACK COMPLETE!";
     const summaryParts = [];
     if (activePack.newCount > 0) summaryParts.push(`${activePack.newCount} NEW card${activePack.newCount > 1 ? "s" : ""}`);
     if (activePack.totalDupePucks > 0) summaryParts.push(`+${activePack.totalDupePucks} ⚫ Pucks from dupes`);
@@ -1199,7 +1382,7 @@
       const tag = p.isNew ? (p.card.rarity === "mythic" ? "🔥 MYTHIC!" : "NEW!") : `+${p.dupePucks}⚫`;
       return `
         <div style="position:relative;" onclick="window._inspectCard(${p.card.id})">
-          ${renderMiniCardHTML(p.card, 1, false)}
+          ${renderMiniCardHTML(p.card, 1, false, false)}
           <div style="font-size:10px;font-weight:900;margin-top:4px;color:${p.isNew ? "#5eead4" : "#fbbf24"};">${tag}</div>
         </div>
       `;
@@ -1231,11 +1414,13 @@
     });
   }
 
-  // ---------- 128-Card Binder & Inspector ----------
+  // ---------- 128-Card Binder (Stacked Duplicate Hand!) & Inspector ----------
+  let inspectedCardId = null;
+
   function renderBinder() {
     refreshHeader();
     const myCard = buildPersonalCard();
-    $("myCardMiniSlot").innerHTML = renderMiniCardHTML(myCard, 1, false);
+    $("myCardMiniSlot").innerHTML = renderMiniCardHTML(myCard, 1, false, false);
     $("myCardTitle").textContent = `${myCard.name} #${myCard.num} (${myCard.pos})`;
     $("myCardStage").textContent = myCard.stageLabel;
     $("myCardNextGoal").textContent = myCard.nextGoal;
@@ -1243,7 +1428,8 @@
     $("binderCount").textContent = `${uniqueCardCount()}/${TOTAL_CARDS}`;
 
     let list = window.NHL_CARDS.slice();
-    if (activeBinderFilter === "mythic") list = list.filter((c) => c.rarity === "mythic");
+    if (activeBinderFilter === "dupes") list = list.filter((c) => (state.cards[c.id] || 0) >= 2);
+    else if (activeBinderFilter === "mythic") list = list.filter((c) => c.rarity === "mythic");
     else if (activeBinderFilter === "holo") list = list.filter((c) => c.rarity === "holo");
     else if (activeBinderFilter === "tor") list = list.filter((c) => c.team === "TOR");
     else if (activeBinderFilter === "goalies") list = list.filter((c) => c.pos === "G");
@@ -1262,17 +1448,17 @@
     }
 
     if (list.length === 0) {
-      $("binderGrid").innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">No matching cards found!</div>`;
+      $("binderGrid").innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);font-size:13px;">${activeBinderFilter === "dupes" ? "No spare duplicates yet! When you pull x2 or x3 of a player, they'll stack up here ready to trade!" : "No matching cards found!"}</div>`;
       return;
     }
 
     $("binderGrid").innerHTML = list.map((card) => {
       const cnt = state.cards[card.id] || 0;
       const locked = cnt === 0;
-      return `<div data-cid="${card.id}" data-locked="${locked ? "1" : "0"}">${renderMiniCardHTML(card, cnt, locked)}</div>`;
+      return `<div class="binder-cell" data-cid="${card.id}" data-locked="${locked ? "1" : "0"}">${renderMiniCardHTML(card, cnt, locked, true)}</div>`;
     }).join("");
 
-    document.querySelectorAll("#binderGrid > div").forEach((el) => {
+    document.querySelectorAll("#binderGrid > .binder-cell").forEach((el) => {
       el.addEventListener("click", () => {
         if (el.dataset.locked === "1") {
           showToast("Play shifts or visit the Pro Shop to unlock this card!");
@@ -1286,8 +1472,23 @@
   function openInspector(cardId) {
     const card = getCardById(cardId);
     if (!card) return;
+    inspectedCardId = cardId;
     const slot = $("inspectCardSlot");
     slot.innerHTML = renderHeroCardHTML(card);
+
+    const ownedCount = card.isPersonal ? 1 : (state.cards[card.id] || 0);
+    const tradeBtn = $("btnStartTradeFromInspect");
+    if (!card.isPersonal && ownedCount >= 2) {
+      $("inspectOwnedInfo").textContent = `You own x${ownedCount} copies — ${ownedCount - 1} extra ready to trade!`;
+      tradeBtn.textContent = `🤝 Trade 1 Extra Copy (Keep x${ownedCount - 1})`;
+      tradeBtn.style.display = "flex";
+    } else {
+      $("inspectOwnedInfo").textContent = card.isPersonal
+        ? "Your personal Terriers card evolves as you master positions!"
+        : `You own x${ownedCount} copy • Drag across card for foil shimmer!`;
+      tradeBtn.style.display = "none";
+    }
+
     $("modalInspect").classList.add("open");
 
     const hc = slot.querySelector(".hero-card");
@@ -1305,6 +1506,158 @@
     }
   }
   window._inspectCard = openInspector;
+
+  // ---------- Offline Duplicate Trading ----------
+  let lastGeneratedTrade = null;
+
+  function createTradeForInspectedCard() {
+    const card = getCardById(inspectedCardId);
+    if (!card || card.isPersonal) return;
+    const cnt = state.cards[card.id] || 0;
+    if (cnt < 2) {
+      showToast("You need at least 2 copies to trade one away!");
+      return;
+    }
+    const ok = confirm(`Package 1 extra copy of ${card.name} (#${card.num}) into a trade code?\n\nYou will still keep ${cnt - 1} in your binder!`);
+    if (!ok) return;
+
+    state.cards[card.id] = cnt - 1;
+    const code = generateTradeCode(card.id);
+    lastGeneratedTrade = { code, cardName: card.name, cardId: card.id, ovr: card.ovr };
+    state.sentTrades.unshift({ code, cardName: card.name, cardId: card.id, ts: Date.now() });
+    if (state.sentTrades.length > 8) state.sentTrades = state.sentTrades.slice(0, 8);
+    saveState();
+    refreshHeader();
+    renderBinder();
+
+    $("modalInspect").classList.remove("open");
+    $("tradeOutDesc").textContent = `1 extra ${card.name} (${card.ovr} OVR) was packaged into this trade code. Text it to your teammate's parent!`;
+    $("tradeOutCodeText").textContent = code;
+    $("tradeOutSub").textContent = `${card.name} • #${card.num} (${card.team})`;
+    $("modalTradeCodeOut").classList.add("open");
+  }
+
+  function openTradeHubModal() {
+    $("inpTradeCode").value = "";
+    const recentSec = $("recentTradesSection");
+    const listEl = $("recentTradesList");
+    if (state.sentTrades && state.sentTrades.length > 0) {
+      recentSec.style.display = "block";
+      listEl.innerHTML = state.sentTrades.slice(0, 5).map((t) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg-deep);border:1px solid var(--border);border-radius:10px;padding:7px 9px;gap:6px;">
+          <div style="min-width:0;">
+            <div style="font-size:11.5px;font-weight:900;color:#fde047;font-family:monospace;">${t.code}</div>
+            <div style="font-size:10.5px;color:var(--text-muted);">${t.cardName}</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-copytrd="${t.code}">📋 Copy</button>
+        </div>
+      `).join("");
+      listEl.querySelectorAll("[data-copytrd]").forEach((b) => {
+        b.addEventListener("click", () => copyOrPrompt(b.dataset.copytrd, "Trade code copied!"));
+      });
+    } else {
+      recentSec.style.display = "none";
+    }
+    $("modalTradeHub").classList.add("open");
+  }
+
+  function redeemIncomingTrade() {
+    const raw = $("inpTradeCode").value;
+    const parsed = parseTradeCode(raw);
+    if (!parsed) {
+      showToast("❌ Invalid Trade Code—double-check the TRD-... letters & numbers!");
+      return;
+    }
+    if (state.claimedTrades[parsed.normalized]) {
+      showToast("You already unwrapped that trade code!");
+      return;
+    }
+    state.claimedTrades[parsed.normalized] = true;
+    saveState();
+    $("modalTradeHub").classList.remove("open");
+    $("inpTradeCode").value = "";
+
+    const packCls = parsed.card.rarity === "mythic" ? "pack-mythic" : (parsed.card.rarity === "holo" ? "pack-holo" : "pack-gold");
+    openSingleCardReveal(parsed.card, "🤝 TEAMMATE TRADE DELIVERY!", "TRADE CARD", packCls);
+  }
+
+  // ---------- Hidden Coach's Clipboard (5-Tap Logo Unlock) ----------
+  let logoTapCount = 0;
+  let logoTapTimer = null;
+  let activeCoach = null; // { code, name }
+  let coachGenMode = "pack";
+  let lastCoachGen = null;
+
+  function handleLogoTap() {
+    logoTapCount++;
+    clearTimeout(logoTapTimer);
+    if (logoTapCount >= 5) {
+      logoTapCount = 0;
+      $("inpCoachPin").value = "";
+      $("modalCoachPin").classList.add("open");
+      setTimeout(() => $("inpCoachPin").focus(), 100);
+      return;
+    }
+    logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 3200);
+  }
+
+  function populateCoachCardDropdown(filterText = "") {
+    const sel = $("selCoachCard");
+    const q = filterText.trim().toLowerCase();
+    const list = window.NHL_CARDS.filter((c) => {
+      if (!q) return true;
+      return `${c.name} ${c.team} ${c.pos} #${c.num} ${c.rarity}`.toLowerCase().includes(q);
+    });
+    sel.innerHTML = list.map((c) => {
+      const r = window.RARITY_META[c.rarity].label;
+      return `<option value="${c.id}">#${String(c.id).padStart(3, "0")} ${c.name} (${c.team} ${c.pos} • ${c.ovr} ${r})</option>`;
+    }).join("");
+  }
+
+  function unlockCoachClipboard() {
+    const raw = ($("inpCoachPin").value || "").trim().toUpperCase();
+    const coach = COACH_ROSTER[raw];
+    if (!coach) {
+      showToast("Not a recognized coach name!");
+      return;
+    }
+    activeCoach = coach;
+    $("modalCoachPin").classList.remove("open");
+    $("inpCoachPin").value = "";
+    $("clipboardCoachTitle").textContent = `📋 ${coach.name}'s Clipboard`;
+    $("coachCodeOutputWrap").style.display = "none";
+    $("inpCoachCardFilter").value = "";
+    populateCoachCardDropdown("");
+    $("modalCoachClipboard").classList.add("open");
+    showToast(`Welcome, ${coach.name}!`);
+  }
+
+  function generateClipboardReward() {
+    if (!activeCoach) return;
+    const puckTier = Number($("selCoachPucks").value) || 0;
+    const pucksVal = PUCK_TIER_MAP[puckTier];
+    let code = "";
+    let desc = "";
+
+    if (coachGenMode === "pack") {
+      const packIdx = Number($("selCoachPack").value);
+      const packLabel = $("selCoachPack").selectedOptions[0].textContent;
+      code = generateCoachPackCode(packIdx, puckTier, activeCoach.code);
+      desc = `${activeCoach.name} Reward: ${packLabel}` + (pucksVal > 0 ? ` + ${pucksVal} ⚫ Pucks` : "");
+    } else {
+      const cardId = Number($("selCoachCard").value);
+      const card = getCardById(cardId);
+      if (!card) return;
+      code = generateCoachCardCode(cardId, puckTier, activeCoach.code);
+      desc = `${activeCoach.name} Gift: ${card.name} (${card.ovr} OVR)` + (pucksVal > 0 ? ` + ${pucksVal} ⚫ Pucks` : "");
+    }
+
+    lastCoachGen = { code, desc };
+    $("coachGenCodeText").textContent = code;
+    $("coachGenCodeDesc").textContent = desc;
+    $("coachCodeOutputWrap").style.display = "block";
+    showToast("Whiteboard code generated!");
+  }
 
   // ---------- Pro Shop ----------
   function renderShop() {
@@ -1341,66 +1694,217 @@
     });
   }
 
-  // ---------- Starting 6 Lineup ----------
+  // ---------- Broadcast Starting 6 Lineup (Zero Clones + Position Lock + PNG Share!) ----------
   const LINEUP_SLOTS = ["LW", "C", "RW", "LD", "RD", "G"];
   let pickingSlot = null;
 
-  function renderLineup() {
-    refreshHeader();
-    let totalOvr = 0, filled = 0;
+  function posCategory(pos) {
+    if (pos === "G") return "G";
+    if (pos === "LD" || pos === "RD") return "D";
+    return "F";
+  }
+
+  function isEligibleForSlot(card, slot) {
+    if (!card) return false;
+    return posCategory(card.pos) === posCategory(slot);
+  }
+
+  // Cleans up any legacy duplicate clones or out-of-category cards automatically!
+  function sanitizeLineup() {
+    const seen = new Set();
     LINEUP_SLOTS.forEach((slot) => {
-      const el = $("slot" + slot);
+      const cid = state.lineup[slot];
+      if (!cid) return;
+      const key = String(cid);
+      const card = getCardById(cid);
+      const owned = cid === "MY_CARD" || (state.cards[cid] && state.cards[cid] > 0);
+      if (!card || !owned || !isEligibleForSlot(card, slot) || seen.has(key)) {
+        state.lineup[slot] = null;
+      } else {
+        seen.add(key);
+      }
+    });
+  }
+
+  function findSlotForCard(cardId) {
+    const key = String(cardId);
+    return LINEUP_SLOTS.find((s) => state.lineup[s] !== null && String(state.lineup[s]) === key) || null;
+  }
+
+  function computeLineupMetrics() {
+    let totalOvr = 0, filled = 0, naturalMatches = 0;
+    LINEUP_SLOTS.forEach((slot) => {
       const cid = state.lineup[slot];
       const card = cid ? getCardById(cid) : null;
       if (card) {
         filled++;
         totalOvr += card.ovr;
-        el.classList.add("filled");
+        if (card.pos === slot) naturalMatches++;
+      }
+    });
+    const baseOvr = filled > 0 ? Math.round(totalOvr / filled) : 0;
+    const chemBonus = (filled === 6 && naturalMatches === 6) ? 1 : 0;
+    const finalOvr = filled > 0 ? Math.min(99, baseOvr + chemBonus) : 0;
+
+    let tier = "BUILD YOUR SQUAD", tierCls = "";
+    if (filled === 6) {
+      if (finalOvr >= 97) { tier = "🔥 MYTHIC DYNASTY"; tierCls = "tier-mythic"; }
+      else if (finalOvr >= 94) { tier = "🏆 ELITE POWERHOUSE"; tierCls = "tier-gold"; }
+      else if (finalOvr >= 91) { tier = "⭐ ALL-STAR LINEUP"; tierCls = "tier-gold"; }
+      else if (finalOvr >= 88) { tier = "⚡ SELECT CONTENDERS"; tierCls = ""; }
+      else { tier = "🏒 ROOKIE SQUAD"; tierCls = ""; }
+    } else if (filled > 0) {
+      tier = `${filled}/6 FILLED`;
+    }
+    return { filled, naturalMatches, baseOvr, chemBonus, finalOvr, tier, tierCls };
+  }
+
+  function renderLineup() {
+    sanitizeLineup();
+    refreshHeader();
+    const m = computeLineupMetrics();
+
+    $("lineupOvrNum").textContent = m.filled > 0 ? m.finalOvr : "--";
+    const tp = $("squadTierPill");
+    tp.textContent = m.tier;
+    tp.className = "squad-tier-pill " + m.tierCls;
+    $("squadTitle").textContent = `${state.name} #${state.num}'s Starting 6`;
+    $("squadSub").textContent = m.chemBonus > 0
+      ? `✨ 6/6 Natural Positions (+1 OVR Chem Boost!)`
+      : `${m.filled}/6 Filled • ${m.naturalMatches}/6 Exact Position Matches`;
+
+    LINEUP_SLOTS.forEach((slot) => {
+      const el = $("slot" + slot);
+      const cid = state.lineup[slot];
+      const card = cid ? getCardById(cid) : null;
+      if (card) {
+        const isNatural = card.pos === slot;
+        const bgStyle = card.rarity === "mythic"
+          ? `background: linear-gradient(155deg, #1b0b2e 0%, ${card.c1} 45%, ${card.c2} 100%);`
+          : `background: linear-gradient(155deg, ${card.c1} 0%, #09131e 62%, ${card.c2} 100%);`;
         const img = card.isPersonal
-          ? `<img src="logo.png" alt="Terriers" style="background:#fff;border-radius:50%;padding:4px;" />`
-          : `<img src="${window.getHeadshotUrl(card.nhlId)}" alt="${card.name}" onerror="this.style.display='none';" />`;
+          ? `<img src="logo.png" alt="Terriers" class="mini-img" style="width:56px;height:56px;background:#fff;border-radius:50%;padding:4px;" />`
+          : `<img src="${window.getHeadshotUrl(card.nhlId)}" alt="${card.name}" class="mini-img" style="width:60px;height:60px;"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+             <div class="hc-jersey-fallback" style="display:none;width:48px;height:48px;border-width:2px;">
+               <span style="font-size:15px;">#${card.num}</span>
+             </div>`;
         el.innerHTML = `
-          <span class="slot-pos">${slot} • ${card.ovr}</span>
-          ${img}
-          <span class="slot-name">${card.name}</span>
+          <div class="hockey-card lineup-slot-card rarity-${card.rarity}" style="${bgStyle}">
+            <div class="card-stripes"></div>
+            <div class="card-holo-sheen"></div>
+            <div class="mini-top">
+              <span class="slot-badge-pos ${isNatural ? "natural" : ""}">${slot}${isNatural ? "★" : ""}</span>
+              <span style="color:var(--gold-bright);font-size:11px;">${card.ovr}</span>
+            </div>
+            <div class="mini-img-wrap" style="height:60px;margin:1px 0;">${img}</div>
+            <div class="mini-name" style="font-size:10px;">${card.name}</div>
+            <div class="mini-sub" style="font-size:8.5px;">${card.team} • #${card.num} (${card.pos})</div>
+          </div>
         `;
       } else {
-        el.classList.remove("filled");
         el.innerHTML = `
-          <span class="slot-pos">${slot}</span>
-          <span style="font-size:20px;opacity:0.45;">＋</span>
-          <span style="font-size:10px;color:var(--text-muted);">Tap to Pick</span>
+          <div class="lineup-slot-empty">
+            <span class="epos">${slot}</span>
+            <span style="font-size:22px;opacity:0.45;">＋</span>
+            <span style="font-size:10px;color:var(--text-muted);font-weight:700;">Tap to Pick</span>
+          </div>
         `;
       }
     });
-    $("lineupOvr").textContent = filled > 0 ? `Team OVR: ${Math.round(totalOvr / filled)}` : "Team OVR: --";
+  }
+
+  function autoFillBestLineup() {
+    const myCard = buildPersonalCard();
+    const owned = [myCard].concat(window.NHL_CARDS.filter((c) => state.cards[c.id] > 0));
+    const used = new Set();
+    const newLineup = { LW: null, C: null, RW: null, LD: null, RD: null, G: null };
+
+    // Pass 1: Fill highest-OVR exact natural position matches first
+    LINEUP_SLOTS.forEach((slot) => {
+      const exact = owned
+        .filter((c) => !used.has(String(c.id)) && c.pos === slot)
+        .sort((a, b) => b.ovr - a.ovr);
+      if (exact.length > 0) {
+        newLineup[slot] = exact[0].id;
+        used.add(String(exact[0].id));
+      }
+    });
+
+    // Pass 2: Fill any remaining empty slots with highest-OVR same-category player
+    LINEUP_SLOTS.forEach((slot) => {
+      if (newLineup[slot]) return;
+      const flex = owned
+        .filter((c) => !used.has(String(c.id)) && isEligibleForSlot(c, slot))
+        .sort((a, b) => b.ovr - a.ovr);
+      if (flex.length > 0) {
+        newLineup[slot] = flex[0].id;
+        used.add(String(flex[0].id));
+      }
+    });
+
+    state.lineup = newLineup;
+    saveState();
+    renderLineup();
+    const m = computeLineupMetrics();
+    showToast(`⚡ Auto-filled Best 6! Team OVR: ${m.finalOvr || "--"}`);
   }
 
   function openSlotPicker(slot) {
     pickingSlot = slot;
-    $("slotPickerTitle").textContent = `Pick Player for ${slot}`;
-    const myCard = buildPersonalCard();
-    const owned = window.NHL_CARDS
-      .filter((c) => state.cards[c.id] > 0)
-      .sort((a, b) => b.ovr - a.ovr);
+    const cat = posCategory(slot);
+    const catLabel = cat === "G" ? "Goalies" : (cat === "D" ? "Defensemen (LD/RD)" : "Forwards (LW/C/RW)");
+    $("slotPickerTitle").textContent = `Pick ${slot} Player`;
+    $("slotPickerHint").textContent = `Showing eligible ${catLabel} • Exact ${slot} matches give Chemistry Boost! No duplicate players allowed.`;
 
-    const eligible = slot === "G"
-      ? [myCard].concat(owned.filter((c) => c.pos === "G"))
-      : [myCard].concat(owned.filter((c) => c.pos !== "G"));
+    const clearBtn = $("btnClearSlot");
+    clearBtn.style.display = state.lineup[slot] ? "flex" : "none";
+
+    const myCard = buildPersonalCard();
+    const owned = window.NHL_CARDS.filter((c) => state.cards[c.id] > 0);
+    const pool = [myCard].concat(owned).filter((c) => isEligibleForSlot(c, slot));
+
+    // Sort: Exact natural position first, then highest OVR
+    pool.sort((a, b) => {
+      const aNat = a.pos === slot ? 1 : 0;
+      const bNat = b.pos === slot ? 1 : 0;
+      if (bNat !== aNat) return bNat - aNat;
+      return b.ovr - a.ovr;
+    });
 
     const listEl = $("slotPickerList");
-    if (eligible.length === 0) {
-      listEl.innerHTML = `<p style="font-size:12.5px;color:var(--text-muted);">Open some packs first to collect players for this slot!</p>`;
+    if (pool.length === 0) {
+      listEl.innerHTML = `<p style="font-size:12.5px;color:var(--text-muted);">Open more packs (or check the Pro Shop position packs) to collect ${catLabel}!</p>`;
     } else {
-      listEl.innerHTML = eligible.map((c) => `
-        <button class="btn btn-ghost btn-full" style="justify-content:space-between;" data-pick="${c.id}">
-          <span>${c.isPersonal ? "⭐ " : (c.rarity === "mythic" ? "🔥 " : "")}${c.name} (#${c.num} • ${c.team} ${c.pos})</span>
-          <span style="color:var(--gold-bright);">${c.ovr} OVR</span>
-        </button>
-      `).join("");
+      listEl.innerHTML = pool.map((c) => {
+        const curSlot = findSlotForCard(c.id);
+        const isHere = curSlot === slot;
+        const isElsewhere = curSlot && curSlot !== slot;
+        const isNat = c.pos === slot;
+        const icon = c.isPersonal ? "⭐ " : (c.rarity === "mythic" ? "🔥 " : (c.rarity === "holo" ? "🌈 " : ""));
+        const statusTag = isHere
+          ? `<span style="color:#5eead4;font-size:10px;"> ✓ IN ${slot}</span>`
+          : (isElsewhere ? `<span style="color:#fbbf24;font-size:10px;"> ↔ MOVE FROM ${curSlot}</span>` : (isNat ? `<span style="color:#5eead4;font-size:10px;"> ★ EXACT FIT</span>` : ""));
+        return `
+          <button class="picker-row-btn ${isElsewhere ? "in-use" : (isNat ? "natural-match" : "")}" data-pick="${c.id}">
+            <div>
+              <div>${icon}${c.name} <span style="opacity:0.75;">#${c.num}</span></div>
+              <div style="font-size:10.5px;color:var(--text-muted);">${c.team} • ${c.pos}${statusTag}</div>
+            </div>
+            <span style="color:var(--gold-bright);font-size:14px;font-weight:900;">${c.ovr}</span>
+          </button>
+        `;
+      }).join("");
+
       listEl.querySelectorAll("[data-pick]").forEach((b) => {
         b.addEventListener("click", () => {
-          state.lineup[pickingSlot] = b.dataset.pick === "MY_CARD" ? "MY_CARD" : Number(b.dataset.pick);
+          const pickedId = b.dataset.pick === "MY_CARD" ? "MY_CARD" : Number(b.dataset.pick);
+          // Prevent duplicates: if player is in another slot, remove them from the old slot first!
+          const existingSlot = findSlotForCard(pickedId);
+          if (existingSlot && existingSlot !== pickingSlot) {
+            state.lineup[existingSlot] = null;
+          }
+          state.lineup[pickingSlot] = pickedId;
           saveState();
           $("modalSlotPicker").classList.remove("open");
           renderLineup();
@@ -1410,22 +1914,252 @@
     $("modalSlotPicker").classList.add("open");
   }
 
-  function shareLineup() {
-    const lines = [`🏒 ${state.name} #${state.num}'s Orillia Terriers U11 Starting 6:`];
+  function shareLineupText() {
+    const m = computeLineupMetrics();
+    const lines = [
+      `🏒 ${state.name} #${state.num}'s Orillia Terriers U11 Starting 6 — TEAM OVR: ${m.finalOvr || "--"} (${m.tier})`
+    ];
     LINEUP_SLOTS.forEach((s) => {
       const c = state.lineup[s] ? getCardById(state.lineup[s]) : null;
-      lines.push(`${s}: ${c ? `${c.name} (${c.ovr} OVR)` : "Empty"}`);
+      lines.push(`${s}: ${c ? `${c.name} #${c.num} (${c.ovr} OVR)` : "Empty"}`);
     });
-    lines.push(`🃏 Binder: ${uniqueCardCount()}/${TOTAL_CARDS} | 🔥 Mythics: ${mythicOwnedCount()}/${MYTHIC_TOTAL} | 🏆 Mastered: ${masteredCount()}/5`);
-    const txt = lines.join("\n");
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(() => showToast("Copied Starting 6! Paste into team chat!"));
-    } else {
-      prompt("Copy your Starting 6:", txt);
-    }
+    if (m.chemBonus > 0) lines.push("✨ 6/6 Natural Position Chemistry (+1 OVR!)");
+    lines.push(`🃏 Binder: ${uniqueCardCount()}/${TOTAL_CARDS} | 🔥 Mythics: ${mythicOwnedCount()}/${MYTHIC_TOTAL}`);
+    shareText("Orillia Terriers Starting 6", lines.join("\n"));
   }
 
-  // ---------- Modals & Controls Wiring ----------
+  // Broadcast PNG Lineup Graphic Exporter (zero CORS crashes!)
+  function loadImageSafe(src, crossOrigin = false) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      if (crossOrigin) img.crossOrigin = "anonymous";
+      const timer = setTimeout(() => resolve(null), 2200);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    });
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  async function shareLineupImage() {
+    showToast("📸 Rendering Starting 6 graphic...");
+    const m = computeLineupMetrics();
+    const W = 900, H = 1140;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // Arena gradient background
+    const bg = ctx.createRadialGradient(W / 2, 160, 40, W / 2, H / 2, 760);
+    bg.addColorStop(0, "#123447");
+    bg.addColorStop(0.55, "#091622");
+    bg.addColorStop(1, "#040a10");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle rink lines
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.20)";
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(40, 560); ctx.lineTo(W - 40, 560); ctx.stroke();
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.22)";
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(40, 960); ctx.lineTo(W - 40, 960); ctx.stroke();
+    ctx.beginPath(); ctx.arc(170, 340, 95, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W - 170, 340, 95, 0, Math.PI * 2); ctx.stroke();
+
+    // Header Banner
+    roundRectPath(ctx, 36, 30, W - 72, 148, 24);
+    ctx.fillStyle = "rgba(11, 27, 40, 0.94)";
+    ctx.fill();
+    ctx.strokeStyle = "#14b8a6";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const logoImg = await loadImageSafe("logo.png", false);
+    if (logoImg) {
+      roundRectPath(ctx, 58, 48, 112, 112, 20);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.drawImage(logoImg, 66, 56, 96, 96);
+    }
+
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "900 20px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("ORILLIA TERRIERS U11 SELECT", 192, 78);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 34px sans-serif";
+    ctx.fillText(`${state.name} #${state.num}'s STARTING 6`, 192, 118);
+
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "800 20px sans-serif";
+    ctx.fillText(`${m.tier}  •  Binder: ${uniqueCardCount()}/${TOTAL_CARDS}`, 192, 152);
+
+    // Giant TEAM OVR Dial
+    roundRectPath(ctx, W - 186, 46, 130, 116, 20);
+    ctx.fillStyle = "#081c26";
+    ctx.fill();
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "900 56px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(m.filled > 0 ? String(m.finalOvr) : "--", W - 121, 112);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "900 16px sans-serif";
+    ctx.fillText("TEAM OVR", W - 121, 144);
+
+    // Layout coordinates for the 6 cards
+    const coords = {
+      LW: [60,  220], C: [338, 220], RW: [616, 220],
+      LD: [198, 520], RD: [478, 520],
+      G:  [338, 815]
+    };
+    const CW = 224, CH = 258;
+    const borderColors = { base: "#64748b", silver: "#e2e8f0", gold: "#fbbf24", holo: "#f472b6", mythic: "#fde047" };
+
+    for (const slot of LINEUP_SLOTS) {
+      const [x, y] = coords[slot];
+      const cid = state.lineup[slot];
+      const card = cid ? getCardById(cid) : null;
+
+      roundRectPath(ctx, x, y, CW, CH, 20);
+      if (!card) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(94, 234, 212, 0.45)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "#5eead4";
+        ctx.font = "900 26px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(slot, x + CW / 2, y + CH / 2 - 6);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 18px sans-serif";
+        ctx.fillText("OPEN SLOT", x + CW / 2, y + CH / 2 + 26);
+        continue;
+      }
+
+      const cg = ctx.createLinearGradient(x, y, x + CW, y + CH);
+      cg.addColorStop(0, card.c1);
+      cg.addColorStop(0.6, "#0b1623");
+      cg.addColorStop(1, card.c2);
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.strokeStyle = borderColors[card.rarity] || "#14b8a6";
+      ctx.lineWidth = card.rarity === "mythic" ? 6 : 4;
+      ctx.stroke();
+
+      // Top slot pill & OVR
+      ctx.fillStyle = card.pos === slot ? "#14b8a6" : "#0f172a";
+      roundRectPath(ctx, x + 12, y + 12, 68, 28, 12);
+      ctx.fill();
+      ctx.fillStyle = card.pos === slot ? "#042f2e" : "#5eead4";
+      ctx.font = "900 16px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(slot + (card.pos === slot ? "★" : ""), x + 46, y + 32);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "900 28px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(String(card.ovr), x + CW - 14, y + 36);
+
+      // Portrait (try CORS headshot, fall back cleanly to styled jersey crest)
+      let drewPhoto = false;
+      if (card.isPersonal && logoImg) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(x + CW / 2, y + 114, 54, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
+        ctx.drawImage(logoImg, x + CW / 2 - 44, y + 70, 88, 88);
+        drewPhoto = true;
+      } else if (card.nhlId) {
+        const mug = await loadImageSafe(window.getHeadshotUrl(card.nhlId), true);
+        if (mug) {
+          ctx.drawImage(mug, x + CW / 2 - 58, y + 50, 116, 116);
+          drewPhoto = true;
+        }
+      }
+      if (!drewPhoto) {
+        ctx.beginPath();
+        ctx.arc(x + CW / 2, y + 114, 50, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+        ctx.fill();
+        ctx.strokeStyle = borderColors[card.rarity] || "#fff";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 34px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("#" + card.num, x + CW / 2, y + 120);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "800 14px sans-serif";
+        ctx.fillText(card.team, x + CW / 2, y + 142);
+      }
+
+      // Nameplate
+      roundRectPath(ctx, x + 10, y + 178, CW - 20, 68, 12);
+      ctx.fillStyle = "rgba(6, 13, 20, 0.88)";
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 18px sans-serif";
+      ctx.textAlign = "center";
+      const displayName = card.name.length > 17 ? card.name.slice(0, 16) + "…" : card.name;
+      ctx.fillText(displayName, x + CW / 2, y + 206);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "800 14px sans-serif";
+      ctx.fillText(`${card.team} • #${card.num} • ${window.RARITY_META[card.rarity].label}`, x + CW / 2, y + 230);
+    }
+
+    // Footer watermark
+    ctx.fillStyle = "#64748b";
+    ctx.font = "800 16px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Orillia Terriers U11 Hockey IQ & 128-Card Collector", W / 2, H - 22);
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        showToast("Couldn't render image—use Copy Text instead!");
+        return;
+      }
+      const fileName = `terriers-starting6-${(state.name || "player").toLowerCase().replace(/[^a-z0-9]/g, "")}.png`;
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `${state.name}'s Orillia Terriers Starting 6 (${m.finalOvr} OVR)`,
+            files: [file]
+          });
+          return;
+        } catch (_) {}
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("📸 Lineup image saved! Share it in team chat!");
+    }, "image/png");
+  }
+
+  // ---------- Modals & Coach Code Redemption ----------
   function openProfileModal() {
     $("inpName").value = state.name || "Terrier";
     $("inpNum").value = state.num || 83;
@@ -1443,6 +2177,37 @@
   function redeemCoachCode() {
     const raw = ($("inpCoachCode").value || "").trim().toUpperCase();
     if (!raw) return;
+
+    // 1. Check if it's a dynamic whiteboard code from Coach's Clipboard (OTR-...)
+    if (raw.replace(/[^A-Z0-9]/g, "").startsWith("OTR")) {
+      const dyn = parseCoachDynamicCode(raw);
+      if (!dyn) {
+        showToast("❌ Invalid Coach Reward Code—check the spelling!");
+        return;
+      }
+      if (state.redeemedCodes[dyn.normalized]) {
+        showToast("You already claimed that Coach Reward Code!");
+        return;
+      }
+      state.redeemedCodes[dyn.normalized] = true;
+      state.pucks += dyn.pucks;
+      saveState();
+      refreshHeader();
+      $("modalCoachCode").classList.remove("open");
+      $("inpCoachCode").value = "";
+
+      if (dyn.kind === "pack") {
+        showToast(`📋 ${dyn.coachName} Bonus!` + (dyn.pucks ? ` +${dyn.pucks} ⚫ Pucks!` : ""));
+        setTimeout(() => openPackModal(dyn.packType, `📋 REWARD FROM ${dyn.coachName.toUpperCase()}!`), 300);
+      } else {
+        showToast(`📋 ${dyn.coachName} awarded you a special card!` + (dyn.pucks ? ` +${dyn.pucks} ⚫` : ""));
+        const cls = dyn.card.rarity === "mythic" ? "pack-mythic" : (dyn.card.rarity === "holo" ? "pack-holo" : "pack-gold");
+        setTimeout(() => openSingleCardReveal(dyn.card, `📋 GIFT FROM ${dyn.coachName.toUpperCase()}!`, "COACH AWARD", cls), 300);
+      }
+      return;
+    }
+
+    // 2. Otherwise check built-in static Coach Codes
     const reward = COACH_CODES[raw];
     if (!reward) {
       showToast("Unknown Coach Code—double-check the spelling!");
@@ -1465,6 +2230,9 @@
   }
 
   function bindAllEvents() {
+    // 5-Tap Logo -> Hidden Coach's Clipboard
+    $("brandLogoBtn").addEventListener("click", handleLogoTap);
+
     document.querySelectorAll(".nav-btn").forEach((b) => {
       b.addEventListener("click", () => switchView(b.dataset.tab));
     });
@@ -1556,6 +2324,7 @@
     $("btnPackToBinder").addEventListener("click", () => closePackOverlay(true));
     setupRevealSwipe();
 
+    // Binder & Inspector
     $("myCardMiniSlot").addEventListener("click", () => openInspector("MY_CARD"));
     $("btnInspectMyCard").addEventListener("click", () => openInspector("MY_CARD"));
     $("inpBinderSearch").addEventListener("input", (e) => {
@@ -1570,17 +2339,50 @@
       });
     });
 
-    LINEUP_SLOTS.forEach((slot) => {
-      $("slot" + slot).addEventListener("click", () => openSlotPicker(slot));
-    });
-    $("btnShareLineup").addEventListener("click", shareLineup);
-    $("btnCloseSlotPicker").addEventListener("click", () => $("modalSlotPicker").classList.remove("open"));
-
+    // Inspector & Outgoing Trade
+    $("btnStartTradeFromInspect").addEventListener("click", createTradeForInspectedCard);
     $("btnCloseInspect").addEventListener("click", () => $("modalInspect").classList.remove("open"));
     $("modalInspect").addEventListener("click", (e) => {
       if (e.target === $("modalInspect")) $("modalInspect").classList.remove("open");
     });
 
+    // Trade Hub & Outgoing Trade Modal
+    $("btnOpenTradeHub").addEventListener("click", openTradeHubModal);
+    $("btnBinderTrade").addEventListener("click", openTradeHubModal);
+    $("btnCloseTradeHub").addEventListener("click", () => $("modalTradeHub").classList.remove("open"));
+    $("btnRedeemTradeCode").addEventListener("click", redeemIncomingTrade);
+
+    $("btnCloseTradeOut").addEventListener("click", () => $("modalTradeCodeOut").classList.remove("open"));
+    $("btnDoneTradeOut").addEventListener("click", () => $("modalTradeCodeOut").classList.remove("open"));
+    $("btnCopyTradeOut").addEventListener("click", () => {
+      if (lastGeneratedTrade) copyOrPrompt(lastGeneratedTrade.code, "Trade code copied! Text it to your teammate!");
+    });
+    $("btnShareTradeOut").addEventListener("click", () => {
+      if (!lastGeneratedTrade) return;
+      shareText(
+        "Orillia Terriers Card Trade",
+        `🤝 ${state.name} #${state.num} sent you a hockey card trade (${lastGeneratedTrade.cardName})!\nOpen Orillia Terriers Hockey IQ → Trade Card and enter:\n${lastGeneratedTrade.code}`
+      );
+    });
+
+    // Starting 6 Lineup
+    LINEUP_SLOTS.forEach((slot) => {
+      $("slot" + slot).addEventListener("click", () => openSlotPicker(slot));
+    });
+    $("btnAutoFillLineup").addEventListener("click", autoFillBestLineup);
+    $("btnShareLineup").addEventListener("click", shareLineupText);
+    $("btnShareLineupImage").addEventListener("click", shareLineupImage);
+    $("btnCloseSlotPicker").addEventListener("click", () => $("modalSlotPicker").classList.remove("open"));
+    $("btnClearSlot").addEventListener("click", () => {
+      if (pickingSlot) {
+        state.lineup[pickingSlot] = null;
+        saveState();
+        $("modalSlotPicker").classList.remove("open");
+        renderLineup();
+      }
+    });
+
+    // Profile Modal
     $("btnCloseProfile").addEventListener("click", () => $("modalProfile").classList.remove("open"));
     $("btnSaveProfile").addEventListener("click", () => {
       const n = ($("inpName").value || "").trim() || "Terrier";
@@ -1589,17 +2391,60 @@
       state.name = n;
       state.num = j;
       state.pos = p;
+      sanitizeLineup();
       saveState();
       $("modalProfile").classList.remove("open");
       refreshHeader();
       renderBinder();
+      renderLineup();
       showToast(`Saved: ${n} #${j} (${p})!`);
     });
 
+    // Coach Code Modal
     $("btnOpenCoachCode").addEventListener("click", () => $("modalCoachCode").classList.add("open"));
     $("btnCloseCoachCode").addEventListener("click", () => $("modalCoachCode").classList.remove("open"));
     $("btnRedeemCode").addEventListener("click", redeemCoachCode);
 
+    // Hidden Coach's Clipboard Modals
+    $("btnCloseCoachPin").addEventListener("click", () => $("modalCoachPin").classList.remove("open"));
+    $("btnUnlockClipboard").addEventListener("click", unlockCoachClipboard);
+    $("inpCoachPin").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") unlockCoachClipboard();
+    });
+
+    $("btnCloseClipboard").addEventListener("click", () => $("modalCoachClipboard").classList.remove("open"));
+    $("tabCoachPack").addEventListener("click", () => {
+      coachGenMode = "pack";
+      $("tabCoachPack").classList.add("active");
+      $("tabCoachCard").classList.remove("active");
+      $("coachPackPanel").style.display = "block";
+      $("coachCardPanel").style.display = "none";
+      $("coachCodeOutputWrap").style.display = "none";
+    });
+    $("tabCoachCard").addEventListener("click", () => {
+      coachGenMode = "card";
+      $("tabCoachCard").classList.add("active");
+      $("tabCoachPack").classList.remove("active");
+      $("coachPackPanel").style.display = "none";
+      $("coachCardPanel").style.display = "block";
+      $("coachCodeOutputWrap").style.display = "none";
+    });
+    $("inpCoachCardFilter").addEventListener("input", (e) => {
+      populateCoachCardDropdown(e.target.value || "");
+    });
+    $("btnGenCoachCode").addEventListener("click", generateClipboardReward);
+    $("btnCopyCoachGen").addEventListener("click", () => {
+      if (lastCoachGen) copyOrPrompt(lastCoachGen.code, "Coach whiteboard code copied!");
+    });
+    $("btnShareCoachGen").addEventListener("click", () => {
+      if (!lastCoachGen) return;
+      shareText(
+        "Orillia Terriers Coach Reward",
+        `🏒 ${lastCoachGen.desc}!\nOpen Orillia Terriers Hockey IQ → Coach Code and enter:\n${lastCoachGen.code}`
+      );
+    });
+
+    // Backup / Save Shield Modal
     $("btnOpenBackup").addEventListener("click", openBackupModal);
     $("btnBinderBackup").addEventListener("click", openBackupModal);
     $("btnNudgeBackup").addEventListener("click", openBackupModal);
@@ -1611,13 +2456,7 @@
       state.needsBackupNudge = false;
       saveState();
       renderLobby();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(key).then(() => showToast("Locker Key copied! Save it somewhere safe!"));
-      } else {
-        $("txtExportKey").select();
-        document.execCommand("copy");
-        showToast("Locker Key copied!");
-      }
+      copyOrPrompt(key, "Locker Key copied! Save it somewhere safe!");
     });
 
     $("btnEmailKey").addEventListener("click", () => {
@@ -1628,7 +2467,7 @@
       renderLobby();
       const subject = encodeURIComponent(`Orillia Terriers Hockey IQ Backup — ${state.name} #${state.num} (${uniqueCardCount()}/${TOTAL_CARDS} Cards)`);
       const body = encodeURIComponent(
-        `Keep this email safe! If we ever switch phones or clear browser history, paste this Locker Key into the "Save / Backup" button in the Orillia Terriers Hockey IQ app:\n\n` +
+        `Keep this email safe! If we ever switch phones or clear browser history, paste this Locker Key into the "Backup" button in the Orillia Terriers Hockey IQ app:\n\n` +
         `Player: ${state.name} #${state.num} (${state.pos})\n` +
         `Cards Collected: ${uniqueCardCount()}/${TOTAL_CARDS} (Mythics: ${mythicOwnedCount()}/${MYTHIC_TOTAL})\n` +
         `Terrier Pucks: ${state.pucks}\n\n` +
