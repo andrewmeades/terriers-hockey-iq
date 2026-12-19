@@ -1,0 +1,265 @@
+// =========================================================
+// ORILLIA TERRIERS U11 — PURE WEB AUDIO ARENA ENGINE + VOICE
+// Zero external CDN dependencies — works offline at the rink!
+// =========================================================
+(function () {
+  let ctx = null;
+  let suspenseTimer = null;
+  let suspenseStep = 0;
+
+  function getCtx() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function isSfxOn() {
+    return window.AppState ? window.AppState.sfxOn !== false : true;
+  }
+
+  function isVoiceOn() {
+    return window.AppState ? window.AppState.voiceOn !== false : true;
+  }
+
+  function playTone(freq, startOffset, duration, type = "sawtooth", gainVal = 0.14, slideTo = null) {
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime + startOffset;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    }
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playKick(offset = 0, vol = 0.28) {
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime + offset;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.13);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  function playClap(offset = 0, vol = 0.12) {
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime + offset;
+    const bufferSize = Math.floor(c.sampleRate * 0.09);
+    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+    }
+    const noise = c.createBufferSource();
+    noise.buffer = buffer;
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1400;
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    noise.start(now);
+  }
+
+  // Zombie Nation–inspired bouncing stadium chant loop (original arena synth arrangement)
+  const CHANT_NOTES = [
+    220.00, 0, 261.63, 293.66,  // A3, -, C4, D4
+    329.63, 0, 329.63, 293.66,  // E4, -, E4, D4
+    261.63, 0, 293.66, 261.63,  // C4, -, D4, C4
+    220.00, 0, 196.00, 220.00   // A3, -, G3, A3
+  ];
+
+  function startPackSuspense() {
+    stopPackSuspense();
+    if (!isSfxOn()) return;
+    getCtx();
+    suspenseStep = 0;
+    const stepMs = 185; // ~162 BPM arena bounce
+    const tick = () => {
+      if (!isSfxOn()) { stopPackSuspense(); return; }
+      const idx = suspenseStep % CHANT_NOTES.length;
+      const note = CHANT_NOTES[idx];
+      if (idx % 2 === 0) playKick(0, 0.24);
+      if (idx % 4 === 2) playClap(0, 0.11);
+      if (note > 0) {
+        playTone(note, 0, 0.15, "sawtooth", 0.09);
+        playTone(note * 2, 0, 0.12, "triangle", 0.05);
+      }
+      suspenseStep++;
+    };
+    tick();
+    suspenseTimer = setInterval(tick, stepMs);
+  }
+
+  function stopPackSuspense() {
+    if (suspenseTimer) {
+      clearInterval(suspenseTimer);
+      suspenseTimer = null;
+    }
+  }
+
+  // Foil Rip + Classic Arena Organ "CHARGE!"
+  function playPackRip() {
+    stopPackSuspense();
+    if (!isSfxOn()) return;
+    const c = getCtx();
+    if (!c) return;
+    // Foil tear noise swoosh
+    const len = Math.floor(c.sampleRate * 0.22);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const bp = c.createBiquadFilter();
+    bp.type = "highpass";
+    bp.frequency.value = 1800;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.22, c.currentTime);
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    src.start();
+
+    // Arena Organ "CHARGE!" (G4 - C5 - E5 - G5 -- E5 - G5!)
+    const organ = [
+      [392.00, 0.08, 0.11],
+      [523.25, 0.20, 0.11],
+      [659.25, 0.32, 0.11],
+      [783.99, 0.44, 0.22],
+      [659.25, 0.68, 0.11],
+      [783.99, 0.80, 0.36]
+    ];
+    organ.forEach(([f, t, dur]) => {
+      playTone(f, t, dur, "triangle", 0.14);
+      playTone(f * 2, t, dur, "sine", 0.05);
+    });
+  }
+
+  function playPreFlipRiser(rarity) {
+    if (!isSfxOn()) return;
+    if (rarity === "holo") {
+      playTone(180, 0, 0.45, "sawtooth", 0.12, 880);
+      playTone(270, 0.08, 0.37, "triangle", 0.10, 1320);
+    } else if (rarity === "gold") {
+      playTone(220, 0, 0.34, "triangle", 0.11, 660);
+    } else {
+      playTone(260, 0, 0.14, "sine", 0.08, 440);
+    }
+  }
+
+  function playCardReveal(rarity) {
+    if (!isSfxOn()) return;
+    if (rarity === "holo") {
+      // Booming NHL Goal Horn (detuned low brass triad) + Rainbow Sparkle Chimes
+      [116.54, 146.83, 174.61, 118.2].forEach(f => {
+        playTone(f, 0.0, 0.85, "sawtooth", 0.11);
+      });
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568.0].forEach((f, i) => {
+        playTone(f, 0.18 + i * 0.075, 0.38, "triangle", 0.11);
+      });
+    } else if (rarity === "gold") {
+      // All-Star Brass Fanfare
+      [[392,0,0.14],[523.25,0.12,0.14],[659.25,0.24,0.18],[783.99,0.40,0.42]].forEach(([f,t,d]) => {
+        playTone(f, t, d, "sawtooth", 0.09);
+        playTone(f * 0.5, t, d, "triangle", 0.08);
+      });
+    } else if (rarity === "silver") {
+      playTone(440, 0, 0.14, "triangle", 0.10);
+      playTone(659.25, 0.10, 0.24, "triangle", 0.11);
+    } else {
+      playTone(392, 0, 0.12, "sine", 0.09);
+      playTone(523.25, 0.08, 0.18, "sine", 0.10);
+    }
+  }
+
+  function playCorrect() {
+    if (!isSfxOn()) return;
+    playTone(523.25, 0, 0.11, "triangle", 0.13);
+    playTone(659.25, 0.09, 0.11, "triangle", 0.13);
+    playTone(783.99, 0.18, 0.24, "triangle", 0.15);
+  }
+
+  function playWrong() {
+    if (!isSfxOn()) return;
+    playTone(175, 0, 0.18, "sawtooth", 0.11, 135);
+    playTone(135, 0.16, 0.22, "sawtooth", 0.10, 105);
+  }
+
+  function playOvertimeSiren() {
+    if (!isSfxOn()) return;
+    playTone(320, 0, 0.35, "sawtooth", 0.11, 620);
+    playTone(620, 0.35, 0.35, "sawtooth", 0.11, 320);
+  }
+
+  function playSwipe() {
+    if (!isSfxOn()) return;
+    playTone(480, 0, 0.09, "sine", 0.06, 220);
+  }
+
+  // Reliable Built-In Coach Voice (uses device's default generic voice cleanly)
+  function speakCoach(text) {
+    if (!isVoiceOn()) return;
+    if (!("speechSynthesis" in window)) return;
+    try {
+      const clean = String(text || "")
+        .replace(/\bLD\b/g, "Left D")
+        .replace(/\bRD\b/g, "Right D")
+        .replace(/\bLW\b/g, "Left Wing")
+        .replace(/\bRW\b/g, "Right Wing")
+        .replace(/\bD-to-D\b/g, "D to D")
+        .replace(/\bO-Zone\b/gi, "Offensive Zone")
+        .replace(/\bD-Zone\b/gi, "Defensive Zone");
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.rate = 0.98;
+      utter.pitch = 1.0;
+      setTimeout(() => {
+        try { window.speechSynthesis.speak(utter); } catch (_) {}
+      }, 40);
+    } catch (_) {}
+  }
+
+  function stopVoice() {
+    try {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
+
+  window.TerriersAudio = {
+    startPackSuspense,
+    stopPackSuspense,
+    playPackRip,
+    playPreFlipRiser,
+    playCardReveal,
+    playCorrect,
+    playWrong,
+    playOvertimeSiren,
+    playSwipe,
+    speakCoach,
+    stopVoice
+  };
+})();

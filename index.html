@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Orillia Terriers U11 — Hockey IQ &amp; Card Collector</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <meta name="theme-color" content="#060d14" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="holo-flash" id="holoFlash"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <img src="logo.png" alt="Orillia Terriers Logo" class="brand-logo" />
+        <div class="brand-text">
+          <h1>ORILLIA TERRIERS <span>U11</span></h1>
+          <p>Full-Ice Hockey IQ • Card Collector</p>
+        </div>
+      </div>
+      <div class="top-controls">
+        <button class="pill-stat pucks" id="btnTopPucks" title="Terrier Pucks — Open Pro Shop">⚫ <span id="hdrPucks">0</span></button>
+        <button class="pill-stat" id="btnTopCards" title="Open Card Binder">🃏 <span id="hdrCards">0/36</span></button>
+        <button class="icon-btn active" id="btnToggleVoice" title="Toggle Coach Voice">🗣️</button>
+        <button class="icon-btn active" id="btnToggleSfx" title="Toggle Arena Music &amp; SFX">🔊</button>
+        <button class="icon-btn" id="btnOpenProfile" title="Edit Player Tag">✏️</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: LOBBY / BENCH -->
+    <main class="view active" id="viewLobby">
+      <!-- Welcome Pack Banner -->
+      <div class="welcome-banner" id="welcomeBanner">
+        <div>
+          <h2>🎁 Coach's Welcome Pack!</h2>
+          <p>Rip open your first 3 shiny NHL cards free!</p>
+        </div>
+        <button class="btn btn-gold btn-sm" id="btnClaimStarter">OPEN PACK</button>
+      </div>
+
+      <!-- Smart Backup Shield Nudge -->
+      <div class="backup-nudge" id="backupNudge" style="display:none;">
+        <div>
+          <strong>🛡️ Protect Your Binder!</strong><br />
+          <span id="backupNudgeText">You've pulled awesome new cards—email a quick backup key to a parent!</span>
+        </div>
+        <button class="btn btn-gold btn-sm" id="btnNudgeBackup">BACKUP</button>
+      </div>
+
+      <!-- Quick Utility Row -->
+      <div class="quick-row">
+        <button class="quick-btn" id="btnOpenCoachCode">
+          <span class="ico">🎟️</span>
+          <span>Coach Code</span>
+        </button>
+        <button class="quick-btn" id="btnOpenBackup">
+          <span class="ico">🛡️</span>
+          <span>Save / Backup</span>
+        </button>
+        <button class="quick-btn" id="btnQuickShop">
+          <span class="ico">🏪</span>
+          <span>Pro Shop</span>
+        </button>
+      </div>
+
+      <!-- Zone Selector -->
+      <div class="section-title">
+        <span>1. Choose Ice Zone</span>
+        <span id="playerTagChip" style="color:#cbd5e1;font-size:11px;cursor:pointer;">Terrier #83</span>
+      </div>
+      <div class="zone-pills" id="zonePills">
+        <button class="zone-pill active" data-zone="all">🏒 Full Ice Mix (65)</button>
+        <button class="zone-pill setplay-pill" data-zone="setplay">📋 Set Plays (5)</button>
+        <button class="zone-pill" data-zone="dzone">🛡️ D-Zone (20)</button>
+        <button class="zone-pill" data-zone="nzone">⚡ Neutral (20)</button>
+        <button class="zone-pill" data-zone="ozone">🚨 O-Zone (20)</button>
+      </div>
+
+      <!-- Position Tracks -->
+      <div class="section-title">
+        <span>2. Pick Your Position Shift (5 Plays → Card Pack!)</span>
+      </div>
+      <div class="pos-grid" id="posGrid">
+        <button class="pos-card" data-track="defense" id="trackDefense">
+          <div class="pos-top">
+            <span class="pos-ico">🛡️</span>
+            <span class="master-badge" style="display:none;">🏅 MASTERED</span>
+          </div>
+          <h3>Defense (LD / RD)</h3>
+          <p>D-partner switches, net-front, gaps &amp; blue line holds.</p>
+        </button>
+
+        <button class="pos-card" data-track="goalie" id="trackGoalie">
+          <div class="pos-top">
+            <span class="pos-ico">🥅</span>
+            <span class="master-badge" style="display:none;">🏅 MASTERED</span>
+          </div>
+          <h3>Goalie (G)</h3>
+          <p>Angles, post seals, breakaways &amp; delayed penalties!</p>
+        </button>
+
+        <button class="pos-card" data-track="center" id="trackCenter">
+          <div class="pos-top">
+            <span class="pos-ico">⚡</span>
+            <span class="master-badge" style="display:none;">🏅 MASTERED</span>
+          </div>
+          <h3>Center (C)</h3>
+          <p>Box + 1 support, faceoffs, middle lane &amp; F3 slot reads.</p>
+        </button>
+
+        <button class="pos-card" data-track="wingers" id="trackWingers">
+          <div class="pos-top">
+            <span class="pos-ico">🚀</span>
+            <span class="master-badge" style="display:none;">🏅 MASTERED</span>
+          </div>
+          <h3>Wingers (LW / RW)</h3>
+          <p>Rim-around pickups, point lanes, breakouts &amp; back door.</p>
+        </button>
+
+        <button class="pos-card wide" data-track="mix" id="trackMix">
+          <div class="pos-top">
+            <span class="pos-ico">🏒</span>
+            <span class="master-badge" style="display:none;">🏅 MASTERED</span>
+          </div>
+          <h3>Coach's Full-Team Mix (All Positions)</h3>
+          <p>Play every role on the ice—the fastest way to build elite U11 Hockey IQ!</p>
+        </button>
+      </div>
+
+      <!-- Position Mastery Progress -->
+      <div class="mastery-bar-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;">
+          <span>🏆 Position Mastery (<span id="masteryCount">0</span>/5)</span>
+          <span id="masteryRewardText" style="color:var(--gold-bright);">5/5 → Free 🌈 Holo Pack!</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="masteryFill" style="width:0%;"></div>
+        </div>
+        <button class="btn btn-holo btn-sm btn-full" id="btnClaimMasteryHolo" style="display:none;margin-top:10px;">
+          🌈 CLAIM MASTER HOLO PACK!
+        </button>
+      </div>
+    </main>
+
+    <!-- VIEW 2: SHIFT GAMEPLAY -->
+    <section class="view" id="viewShift">
+      <div class="shift-header">
+        <button class="btn btn-ghost btn-sm" id="btnBackBench">← Bench</button>
+        <div class="dots" id="shiftDots"></div>
+        <div class="pill-stat" id="shiftCounter">0 / 5</div>
+      </div>
+
+      <div class="prompt-card" id="promptCard">
+        <div class="prompt-meta">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <span class="badge badge-pos" id="lblRole">YOU ARE: LD</span>
+            <span class="badge badge-zone" id="lblZone">🛡️ D-Zone</span>
+            <span class="badge badge-ot" id="lblOT" style="display:none;">🚨 OVERTIME</span>
+          </div>
+          <div class="prompt-actions">
+            <button class="btn btn-ghost btn-sm" id="btnHearCoach">🗣️ Hear Coach</button>
+            <button class="btn btn-ghost btn-sm" id="btnReplayPlay">↻ Replay</button>
+          </div>
+        </div>
+        <h2 class="prompt-title" id="playTitle">Loading play...</h2>
+        <p class="prompt-desc" id="playDesc"></p>
+      </div>
+
+      <div class="rink-wrap">
+        <div class="rink-legend">
+          <span class="legend-chip you">★ YOU</span>
+          <span class="legend-chip team">● TERRIERS</span>
+          <span class="legend-chip">● OPPONENT</span>
+        </div>
+        <canvas id="rinkCanvas" width="800" height="550"></canvas>
+      </div>
+
+      <div class="ans-grid" id="ansGrid"></div>
+
+      <div class="feedback-box" id="feedbackBox">
+        <h4 id="fbTitle"></h4>
+        <p id="fbTip"></p>
+        <button class="btn btn-teal btn-full" id="btnNextPlay">Next Play →</button>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SHIFT SUMMARY -->
+    <section class="view" id="viewSummary">
+      <div class="panel summary-score">
+        <div style="font-size:12px;font-weight:900;color:var(--teal-bright);text-transform:uppercase;letter-spacing:1px;">
+          Shift Complete!
+        </div>
+        <div class="big-num" id="sumScore">5 / 5</div>
+        <p id="sumSubtitle" style="margin:6px 0 4px;font-size:14px;font-weight:800;"></p>
+        <p id="sumPucks" style="margin:0;font-size:12.5px;color:var(--gold-bright);font-weight:800;"></p>
+
+        <!-- Overtime Redemption Callout (4/5 only) -->
+        <div class="ot-callout" id="otCallout" style="display:none;">
+          <div style="font-size:16px;font-weight:900;color:#fed7aa;margin-bottom:4px;">
+            🚨 OVERTIME REDEMPTION!
+          </div>
+          <p style="margin:0 0 10px;font-size:12.5px;color:#fff;">
+            You went 4/5—just ONE play away from a Gold Pack &amp; Mastery! Replay the exact play you missed right now!
+          </p>
+          <button class="btn btn-danger btn-full" id="btnStartOvertime">🚨 PLAY SUDDEN-DEATH OVERTIME</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+          <button class="btn btn-gold btn-full" id="btnOpenShiftPack">🎁 OPEN YOUR CARD PACK!</button>
+          <button class="btn btn-ghost btn-full" id="btnSummaryBench">Back to Bench</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: CARD BINDER -->
+    <section class="view" id="viewBinder">
+      <!-- Personal Upgradeable Terriers Card -->
+      <div class="panel">
+        <div class="section-title">
+          <span>⭐ Your Orillia Terriers Player Card</span>
+          <button class="btn btn-ghost btn-sm" id="btnEditMyCard">✏️ Edit Name / #</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div id="myCardMiniSlot" style="width:112px;flex-shrink:0;cursor:pointer;"></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:15px;font-weight:900;" id="myCardTitle">Terrier #83</div>
+            <div style="font-size:12px;color:var(--teal-bright);font-weight:800;margin:2px 0 6px;" id="myCardStage">Base 84 OVR</div>
+            <p style="margin:0 0 8px;font-size:11.5px;color:var(--text-muted);line-height:1.35;" id="myCardNextGoal">
+              Play 2 shifts or master 1 position to evolve into Silver 89 OVR!
+            </p>
+            <button class="btn btn-teal btn-sm" id="btnInspectMyCard">🔍 Inspect Full Card</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>🃏 NHL Card Binder (<span id="binderCount">0/36</span>)</span>
+        <button class="btn btn-ghost btn-sm" id="btnBinderBackup">🛡️ Backup Key</button>
+      </div>
+
+      <div class="filter-row" id="binderFilters">
+        <button class="zone-pill active" data-filter="all">All (36)</button>
+        <button class="zone-pill" data-filter="tor">🍁 Maple Leafs</button>
+        <button class="zone-pill" data-filter="goalies">🥅 Goalies</button>
+        <button class="zone-pill" data-filter="rare">✨ Gold &amp; Holo</button>
+        <button class="zone-pill" data-filter="missing">🔒 Missing</button>
+      </div>
+
+      <div class="binder-grid" id="binderGrid"></div>
+    </section>
+
+    <!-- VIEW 5: PRO SHOP -->
+    <section class="view" id="viewShop">
+      <div class="panel" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:11px;font-weight:900;color:var(--gold-bright);text-transform:uppercase;">Terrier Pucks Balance</div>
+          <div style="font-size:28px;font-weight:900;">⚫ <span id="shopPucks">0</span></div>
+        </div>
+        <div style="text-align:right;font-size:11.5px;color:var(--text-muted);max-width:56%;">
+          Earn Pucks on every right play, shift, and duplicate card (+15 to +150 ⚫)!
+        </div>
+      </div>
+
+      <div class="section-title"><span>🏪 Buy Specialty Packs</span></div>
+      <div class="shop-grid" id="shopGrid"></div>
+    </section>
+
+    <!-- VIEW 6: STARTING 6 LINEUP -->
+    <section class="view" id="viewLineup">
+      <div class="section-title">
+        <span>⭐ My Starting 6 Lineup</span>
+        <span style="color:var(--gold-bright);" id="lineupOvr">Team OVR: --</span>
+      </div>
+
+      <div class="lineup-ice">
+        <div style="text-align:center;font-size:10px;font-weight:900;color:var(--teal-bright);letter-spacing:1px;margin-bottom:8px;">
+          OFFENSE (TAP ANY SLOT TO PICK A CARD)
+        </div>
+        <div class="lineup-row">
+          <div class="lineup-slot" data-slot="LW" id="slotLW"></div>
+          <div class="lineup-slot" data-slot="C" id="slotC"></div>
+          <div class="lineup-slot" data-slot="RW" id="slotRW"></div>
+        </div>
+        <div class="lineup-row">
+          <div class="lineup-slot" data-slot="LD" id="slotLD"></div>
+          <div class="lineup-slot" data-slot="RD" id="slotRD"></div>
+        </div>
+        <div class="lineup-row" style="margin-bottom:0;">
+          <div class="lineup-slot" data-slot="G" id="slotG"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-teal btn-full" id="btnShareLineup">📋 Copy Starting 6 for Team Chat</button>
+    </section>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="viewLobby"><span class="nico">🏒</span><span>Play Shift</span></button>
+      <button class="nav-btn" data-tab="viewBinder"><span class="nico">🃏</span><span>Binder</span></button>
+      <button class="nav-btn" data-tab="viewShop"><span class="nico">🏪</span><span>Pro Shop</span></button>
+      <button class="nav-btn" data-tab="viewLineup"><span class="nico">⭐</span><span>Starting 6</span></button>
+    </nav>
+  </div>
+
+  <!-- STACKED 1-BY-1 PACK OPENING OVERLAY -->
+  <div class="overlay" id="packOverlay">
+    <!-- Phase 1: Sealed Foil Pack -->
+    <div id="packSealedPhase" style="text-align:center;">
+      <div style="font-size:12px;font-weight:900;color:var(--gold-bright);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;" id="packTypeTitle">
+        ORILLIA TERRIERS CARD PACK
+      </div>
+      <div class="foil-pack" id="foilPackEl">
+        <div style="font-size:11px;font-weight:900;letter-spacing:1.2px;color:#fff;background:rgba(0,0,0,0.45);padding:4px 10px;border-radius:999px;">
+          2026-27 EDITION
+        </div>
+        <img src="logo.png" alt="Orillia Terriers" class="pack-logo" />
+        <div style="text-align:center;">
+          <div style="font-size:16px;font-weight:900;color:#fff;" id="packBannerLabel">ICE PACK</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">3 Collectible NHL Cards</div>
+        </div>
+      </div>
+      <p style="margin:14px 0 0;font-size:13px;font-weight:800;color:var(--teal-bright);">
+        👆 TAP PACK TO RIP IT OPEN!
+      </p>
+    </div>
+
+    <!-- Phase 2: Stacked 1-by-1 Reveal -->
+    <div class="reveal-stage" id="packRevealPhase" style="display:none;">
+      <div style="font-size:13px;font-weight:900;color:var(--gold-bright);letter-spacing:0.6px;margin-bottom:4px;" id="revealHeader">
+        CARD 1 OF 3 — TAP TO REVEAL!
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;" id="revealHint">
+        Tap the card to flip it over!
+      </div>
+
+      <div class="deck-area" id="deckArea">
+        <div class="stack-ghost g2" id="stackGhost2"></div>
+        <div class="stack-ghost g1" id="stackGhost1"></div>
+        <div class="flip-container" id="flipCardEl">
+          <div class="flip-face">
+            <div class="card-back" id="revealCardBack">
+              <img src="logo.png" alt="Orillia Terriers" />
+              <div style="font-size:15px;font-weight:900;letter-spacing:1px;">ORILLIA TERRIERS</div>
+              <div style="font-size:12px;color:var(--teal-bright);font-weight:800;" id="revealTeaseText">TAP TO REVEAL</div>
+            </div>
+          </div>
+          <div class="flip-face flip-front" id="revealCardFront"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-teal btn-full" id="btnNextRevealCard" style="display:none;max-width:286px;">
+        Swipe or Tap for Next Card →
+      </button>
+    </div>
+
+    <!-- Phase 3: 3-Card Pack Recap -->
+    <div id="packRecapPhase" style="display:none;text-align:center;width:100%;max-width:440px;">
+      <h2 style="margin:0 0 4px;font-size:20px;font-weight:900;color:var(--gold-bright);">PACK COMPLETE!</h2>
+      <p id="packRecapSummary" style="margin:0 0 8px;font-size:12.5px;color:#cbd5e1;"></p>
+      <div class="recap-row" id="packRecapGrid"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-teal btn-full" id="btnAddToBinder">ADD TO BINDER ✓</button>
+        <button class="btn btn-ghost btn-full" id="btnPackToBinder">View Full Binder →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FULL CARD INSPECTOR -->
+  <div class="modal-backdrop" id="modalInspect">
+    <div class="modal-box" style="background:transparent;border:none;box-shadow:none;padding:0;max-width:320px;text-align:center;">
+      <div id="inspectCardSlot"></div>
+      <p style="font-size:11.5px;color:#cbd5e1;margin:10px 0 10px;">Tip: Drag or tilt across the card for foil shimmer!</p>
+      <button class="btn btn-ghost btn-full" id="btnCloseInspect">Close</button>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYER TAG -->
+  <div class="modal-backdrop" id="modalProfile">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🏒 Terrier Player Tag</h3>
+        <button class="icon-btn" id="btnCloseProfile">✕</button>
+      </div>
+      <div class="field">
+        <label for="inpName">First Name or Nickname</label>
+        <input type="text" id="inpName" maxlength="18" placeholder="e.g. Finn" />
+      </div>
+      <div class="field">
+        <label for="inpNum">Jersey Number</label>
+        <input type="number" id="inpNum" min="1" max="99" placeholder="e.g. 83" />
+      </div>
+      <div class="field">
+        <label for="inpPos">Favorite Position</label>
+        <select id="inpPos">
+          <option value="G">G — Goalie</option>
+          <option value="LD">LD — Left Defense</option>
+          <option value="RD">RD — Right Defense</option>
+          <option value="C">C — Center</option>
+          <option value="LW">LW — Left Wing</option>
+          <option value="RW">RW — Right Wing</option>
+        </select>
+      </div>
+      <button class="btn btn-teal btn-full" id="btnSaveProfile">SAVE PLAYER TAG</button>
+    </div>
+  </div>
+
+  <!-- MODAL: COACH CODES -->
+  <div class="modal-backdrop" id="modalCoachCode">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🎟️ Coach's Bench Code</h3>
+        <button class="icon-btn" id="btnCloseCoachCode">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px;">
+        Got a secret code from Coach after practice or a game? Type it here to unlock bonus packs &amp; Terrier Pucks!
+      </p>
+      <div class="field">
+        <label for="inpCoachCode">Secret Code</label>
+        <input type="text" id="inpCoachCode" placeholder="e.g. RIMAROUND" style="text-transform:uppercase;" />
+      </div>
+      <button class="btn btn-gold btn-full" id="btnRedeemCode">CLAIM REWARD</button>
+    </div>
+  </div>
+
+  <!-- MODAL: 3-LAYER SAVE SHIELD (LOCKER KEY + EMAIL BACKUP) -->
+  <div class="modal-backdrop" id="modalBackup">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🛡️ Save Shield &amp; Locker Key</h3>
+        <button class="icon-btn" id="btnCloseBackup">✕</button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;line-height:1.4;">
+        Your binder auto-saves on this phone, AND you can email your <strong>Locker Key</strong> to a parent anytime so you never lose a single card—or move your binder to another phone!
+      </p>
+      <div class="field">
+        <label>Your Current Locker Key</label>
+        <textarea id="txtExportKey" rows="3" readonly style="font-family:monospace;font-size:11px;color:#5eead4;"></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+        <button class="btn btn-teal btn-sm" id="btnCopyKey">📋 Copy Key</button>
+        <button class="btn btn-gold btn-sm" id="btnEmailKey">📧 Email to Parent</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+      <div class="field">
+        <label for="txtImportKey">Restore Binder From a Saved Key</label>
+        <textarea id="txtImportKey" rows="2" placeholder="Paste OT2-... or OT11-... key here"></textarea>
+      </div>
+      <button class="btn btn-ghost btn-full" id="btnRestoreKey">🔄 Restore Collection</button>
+    </div>
+  </div>
+
+  <!-- MODAL: LINEUP SLOT PICKER -->
+  <div class="modal-backdrop" id="modalSlotPicker">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="slotPickerTitle">Pick Player for Slot</h3>
+        <button class="icon-btn" id="btnCloseSlotPicker">✕</button>
+      </div>
+      <div id="slotPickerList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- MODULAR SCRIPTS -->
+  <script src="cards.js"></script>
+  <script src="plays.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
