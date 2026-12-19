@@ -1,11 +1,63 @@
 // =========================================================
 // ORILLIA TERRIERS U11 — PURE WEB AUDIO ARENA ENGINE + VOICE
 // Zero external CDN dependencies — works offline at the rink!
+// v3.1 Voice Hardening: Synchronous tap speak(), voice warmup,
+// GC-safe utterance lock, and visibilitychange queue recovery.
 // =========================================================
 (function () {
   let ctx = null;
   let suspenseTimer = null;
   let suspenseStep = 0;
+
+  // Persistent voice state (prevents Chrome utterance GC & cold voice list)
+  let cachedVoices = [];
+  let activeUtterance = null;
+
+  function loadVoices() {
+    try {
+      if (!("speechSynthesis" in window)) return [];
+      const list = window.speechSynthesis.getVoices();
+      if (list && list.length > 0) cachedVoices = list;
+      return cachedVoices;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function pickLocalEnglishVoice() {
+    const voices = loadVoices();
+    if (!voices.length) return null;
+    // Prefer on-device local English voices (en-CA / en-US / en-*) so it works offline at the rink
+    const localEn = voices.filter((v) => v.localService && /^en([-_]|$)/i.test(v.lang || ""));
+    if (localEn.length) {
+      return (
+        localEn.find((v) => /^en[-_]CA$/i.test(v.lang)) ||
+        localEn.find((v) => /^en[-_]US$/i.test(v.lang)) ||
+        localEn[0]
+      );
+    }
+    const anyEn = voices.filter((v) => /^en([-_]|$)/i.test(v.lang || ""));
+    return anyEn[0] || voices[0] || null;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    try {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    } catch (_) {}
+  }
+
+  // Clear any wedged speech queue when returning to a backgrounded tab
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      loadVoices();
+      try {
+        if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+    }
+  });
 
   function getCtx() {
     if (!ctx) {
@@ -255,10 +307,12 @@
     playTone(480, 0, 0.09, "sine", 0.06, 220);
   }
 
+  // Synchronous tap-safe Coach Voice (no setTimeout dropping Chrome/Safari user gesture)
   function speakCoach(text) {
     if (!isVoiceOn()) return;
     if (!("speechSynthesis" in window)) return;
     try {
+      const synth = window.speechSynthesis;
       const clean = String(text || "")
         .replace(/\bLD\b/g, "Left D")
         .replace(/\bRD\b/g, "Right D")
@@ -267,18 +321,32 @@
         .replace(/\bD-to-D\b/g, "D to D")
         .replace(/\bO-Zone\b/gi, "Offensive Zone")
         .replace(/\bD-Zone\b/gi, "Defensive Zone");
-      window.speechSynthesis.cancel();
+
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+      }
+
       const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = "en-CA";
       utter.rate = 0.98;
       utter.pitch = 1.0;
-      setTimeout(() => {
-        try { window.speechSynthesis.speak(utter); } catch (_) {}
-      }, 40);
+      utter.volume = 1.0;
+
+      const voice = pickLocalEnglishVoice();
+      if (voice) utter.voice = voice;
+
+      // Keep strong reference so Chrome doesn't GC the utterance mid-playback
+      activeUtterance = utter;
+      utter.onend = () => { if (activeUtterance === utter) activeUtterance = null; };
+      utter.onerror = () => { if (activeUtterance === utter) activeUtterance = null; };
+
+      synth.speak(utter);
     } catch (_) {}
   }
 
   function stopVoice() {
     try {
+      activeUtterance = null;
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     } catch (_) {}
   }
