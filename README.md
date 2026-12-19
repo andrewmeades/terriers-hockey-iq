@@ -1,24 +1,19 @@
-# Orillia Terriers U11 Select — Hockey IQ & NHL Card Collector
+# Orillia Terriers U11 Select — Hockey IQ & 128-Card Collector (v2)
 
-A free, zero-backend, mobile-first hockey positioning trainer and NHL card collector built for the **Orillia Terriers U11 Select** team.
+A free, zero-backend, mobile-first hockey positioning trainer and 128-card NHL collector built for the **Orillia Terriers U11 Select** team.
 
-## Files Included
-- `index.html` — Main app page
-- `styles.css` — Terriers Teal & Black mobile arena styling
-- `plays.js` — Full-ice playbook (**65 scenarios**: 5 Team Set Plays + 20 D-Zone + 20 Neutral Zone + 20 O-Zone)
-- `cards.js` — 2026-27 NHL Collector Cards (official NHL headshots + jersey fallback)
-- `audio.js` — Pure Web Audio API hockey arena soundtrack (Zombie Nation–style pack chant, Organ CHARGE!, NHL Goal Horn, Coach Voice)
-- `app.js` — Game engine, Overtime Redemption, Pro Shop, Starting 6, and 3-Layer Save Shield (`OT2-` Locker Key + Parent Email Backup)
-- `logo.png` — Orillia Terriers crest
+## What's New in v2 (Pass 2)
+- **128 Verified 2026-27 NHL Cards:** 4 Mythic Chase Cards (Connor McDavid, Auston Matthews, Cale Makar, Nathan MacKinnon), 12 Ultra-Rare Holos, 26 All-Star Golds, 38 Silvers, and 48 Base cards (including 18 Toronto Maple Leafs and 27 NHL Goalies).
+- **Mythic Chase Experience:** Pulsing gold/cosmic Mythic border, double NHL Goal Horn + arena crowd roar audio, Mythic Chase Vault Pack in the Pro Shop, and Binder search + Mythic filter.
+- **Mobile UI Polish:** 2-row zero-overlap top header bar and unclipped `NEW!` / `DUPE +⚫` reveal tags floating cleanly above the card.
 
-## How to Host on GitHub Pages
-1. Create a new **Public** repository on GitHub (e.g., `terriers-hockey-iq`).
-2. Click **Add file → Upload files** and drag all 7 unzipped files directly into the root of the repository, then click **Commit changes**.
-3. Go to **Settings → Pages**.
-4. Under **Build and deployment → Branch**, select **`main`** and **`/ (root)`**, then click **Save**.
-5. Wait ~60 seconds and share your permanent link (`https://<your-username>.github.io/terriers-hockey-iq/`) with the team!
+## Updating on GitHub Pages
+1. Open your repository root on GitHub.
+2. Click **Add file → Upload files**.
+3. Drag all files from the unzipped folder directly into the upload box (matching filenames are overwritten automatically).
+4. Click **Commit changes** and wait ~60 seconds for GitHub Pages to publish.
 
-## Coach's Bench Codes (Built-In)
+## Built-In Coach's Bench Codes
 - `TERRIERS` — Gold All-Star Pack + 50 Pucks
 - `RIMAROUND` — Gold All-Star Pack + 40 Pucks
 - `HOUSE` — Gold All-Star Pack + 25 Pucks
@@ -26,7 +21,5 @@ A free, zero-backend, mobile-first hockey positioning trainer and NHL card colle
 - `STOLARZ41` — Maple Leafs Fan Pack + 41 Pucks
 - `BREAKOUT` — Guaranteed NEW Card Pack + 25 Pucks
 - `FINN83` — Gold All-Star Pack + 83 Pucks
+- `MYTHICHUNT` — Mythic Chase Vault Pack + 50 Pucks
 - `WINNING` — +150 Terrier Pucks
-
-## Adding New Team Set Plays Later
-Open `plays.js` directly on GitHub (click the pencil icon to edit), add a new play object inside `window.TEAM_SET_PLAYS`, and commit! Every phone immediately gets the new play without losing any saved cards.

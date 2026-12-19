@@ -1,6 +1,6 @@
 /* =========================================================
-   ORILLIA TERRIERS U11 SELECT — HOCKEY IQ & CARD COLLECTOR
-   Stylesheet (Teal / Black / Ice Arena Theme)
+   ORILLIA TERRIERS U11 SELECT — HOCKEY IQ & CARD COLLECTOR V2
+   Stylesheet (Teal / Black / Ice Arena + Mythic Chase Theme)
    ========================================================= */
 :root {
   --bg-deep: #060d14;
@@ -12,6 +12,9 @@
   --teal-glow: rgba(20, 184, 166, 0.35);
   --gold: #f59e0b;
   --gold-bright: #fbbf24;
+  --mythic-a: #f59e0b;
+  --mythic-b: #ec4899;
+  --mythic-c: #8b5cf6;
   --silver: #cbd5e1;
   --red: #ef4444;
   --green: #22c55e;
@@ -36,43 +39,61 @@ html, body {
 .app-shell {
   max-width: 540px;
   margin: 0 auto;
-  padding-bottom: 84px;
+  padding-bottom: 86px;
   min-height: 100vh;
   position: relative;
 }
 
-/* ---------- Top Header ---------- */
+/* ---------- Top Header (2-Row Zero-Overlap Mobile Layout) ---------- */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(7, 16, 24, 0.94);
+  background: rgba(7, 16, 24, 0.96);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(20, 184, 166, 0.25);
-  padding: 10px 12px;
+  border-bottom: 1px solid rgba(20, 184, 166, 0.28);
+  padding: 8px 12px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.topbar-row1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
+.topbar-row2 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
 .brand-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
+  flex: 1;
 }
 
 .brand-logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   background: #ffffff;
   padding: 3px;
   border: 2px solid var(--teal-bright);
-  box-shadow: 0 0 14px var(--teal-glow);
+  box-shadow: 0 0 12px var(--teal-glow);
   object-fit: contain;
   flex-shrink: 0;
+}
+
+.brand-text {
+  min-width: 0;
+  flex: 1;
 }
 
 .brand-text h1 {
@@ -82,6 +103,8 @@ html, body {
   letter-spacing: 0.4px;
   line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-text h1 span {
@@ -107,20 +130,27 @@ html, body {
 .pill-stat {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 5px 9px;
-  font-size: 12px;
+  padding: 5px 8px;
+  font-size: 11.5px;
   font-weight: 800;
   color: var(--text-main);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .pill-stat.pucks {
-  border-color: rgba(251, 191, 36, 0.4);
+  border-color: rgba(251, 191, 36, 0.45);
   color: var(--gold-bright);
+}
+.pill-stat.mythic-pill {
+  border-color: rgba(236, 72, 153, 0.48);
+  color: #f9a8d4;
+  background: linear-gradient(135deg, rgba(126, 34, 206, 0.25), rgba(245, 158, 11, 0.16));
 }
 
 .icon-btn {
@@ -175,6 +205,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 /* ---------- Banners ---------- */
@@ -248,6 +279,11 @@ html, body {
   color: #fff;
   box-shadow: 0 4px 18px rgba(139, 92, 246, 0.45);
 }
+.btn-mythic {
+  background: linear-gradient(135deg, #f59e0b, #ec4899, #7c3aed);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(236, 72, 153, 0.5);
+}
 .btn-danger {
   background: linear-gradient(135deg, #ef4444, #b91c1c);
 }
@@ -318,6 +354,11 @@ html, body {
   background: rgba(245, 158, 11, 0.22);
   border-color: var(--gold-bright);
   color: var(--gold-bright);
+}
+.zone-pill.mythic-filter.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(236, 72, 153, 0.3));
+  border-color: #f472b6;
+  color: #fef08a;
 }
 
 /* ---------- Position Track Grid ---------- */
@@ -602,7 +643,7 @@ html, body {
   text-align: center;
 }
 
-/* ---------- Collector Cards (Hero & Mini) ---------- */
+/* ---------- Collector Cards (Hero & Mini + MYTHIC CHASE) ---------- */
 .hockey-card {
   position: relative;
   border-radius: 16px;
@@ -620,7 +661,17 @@ html, body {
 .hockey-card.rarity-gold { border-color: #fbbf24; box-shadow: 0 0 24px rgba(251, 191, 36, 0.45); }
 .hockey-card.rarity-holo {
   border-color: #f472b6;
-  box-shadow: 0 0 30px rgba(236, 72, 153, 0.55), 0 0 46px rgba(56, 189, 248, 0.35);
+  box-shadow: 0 0 28px rgba(236, 72, 153, 0.55), 0 0 44px rgba(56, 189, 248, 0.35);
+}
+.hockey-card.rarity-mythic {
+  border: 2.5px solid #fde047;
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.72), 0 0 54px rgba(236, 72, 153, 0.55), 0 0 70px rgba(124, 58, 237, 0.45);
+  animation: mythicPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes mythicPulse {
+  0%, 100% { box-shadow: 0 0 22px rgba(250, 204, 21, 0.65), 0 0 46px rgba(236, 72, 153, 0.5); }
+  50% { box-shadow: 0 0 34px rgba(250, 204, 21, 0.9), 0 0 64px rgba(139, 92, 246, 0.75); }
 }
 
 .card-stripes {
@@ -656,6 +707,19 @@ html, body {
 .rarity-holo .card-holo-sheen {
   opacity: 0.78;
   animation: holoSweep 3.4s linear infinite;
+}
+.rarity-mythic .card-holo-sheen {
+  opacity: 0.95;
+  background: linear-gradient(
+    115deg,
+    transparent 15%,
+    rgba(253, 224, 71, 0.65) 32%,
+    rgba(236, 72, 153, 0.65) 46%,
+    rgba(56, 189, 248, 0.65) 60%,
+    rgba(253, 224, 71, 0.65) 74%,
+    transparent 88%
+  );
+  animation: holoSweep 2.4s linear infinite;
 }
 .rarity-gold .card-holo-sheen {
   opacity: 0.38;
@@ -708,6 +772,12 @@ html, body {
 }
 .rarity-gold .hc-rarity { background: #fbbf24; color: #111827; border-color: #fef08a; }
 .rarity-holo .hc-rarity { background: linear-gradient(90deg, #ec4899, #8b5cf6, #06b6d4); color: #fff; border: none; }
+.rarity-mythic .hc-rarity {
+  background: linear-gradient(90deg, #fde047, #f97316, #ec4899);
+  color: #111827;
+  border: 1px solid #fef9c3;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+}
 .rarity-silver .hc-rarity { background: #e2e8f0; color: #0f172a; }
 
 .hc-teamline {
@@ -725,13 +795,18 @@ html, body {
   text-align: center;
   min-width: 52px;
 }
+.rarity-mythic .hc-ovr {
+  border-color: #fde047;
+  background: rgba(15, 10, 32, 0.92);
+  color: #fde047;
+}
 .hc-ovr .num { font-size: 22px; font-weight: 900; line-height: 1; }
 .hc-ovr .lbl { font-size: 8.5px; font-weight: 800; opacity: 0.8; letter-spacing: 0.6px; }
 
 .hc-portrait-wrap {
   position: relative;
   z-index: 2;
-  height: 138px;
+  height: 136px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -742,14 +817,17 @@ html, body {
   width: 132px;
   height: 132px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,0.32) 0%, transparent 72%);
+  background: radial-gradient(circle, rgba(255,255,255,0.34) 0%, transparent 72%);
   top: 4px;
+}
+.rarity-mythic .hc-spotlight {
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.55) 0%, rgba(236, 72, 153, 0.25) 48%, transparent 76%);
 }
 .hc-portrait {
   position: relative;
   z-index: 2;
-  width: 134px;
-  height: 134px;
+  width: 132px;
+  height: 132px;
   object-fit: contain;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
 }
@@ -773,7 +851,7 @@ html, body {
 .hc-info {
   position: relative;
   z-index: 2;
-  background: rgba(7, 13, 22, 0.84);
+  background: rgba(7, 13, 22, 0.85);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
@@ -787,6 +865,7 @@ html, body {
 }
 .hc-name { font-size: 16px; font-weight: 900; line-height: 1.15; }
 .hc-num { font-size: 13px; font-weight: 900; color: var(--teal-bright); }
+.rarity-mythic .hc-num { color: #fde047; }
 .hc-trait {
   display: inline-block;
   margin-top: 5px;
@@ -796,6 +875,10 @@ html, body {
   border-radius: 999px;
   background: rgba(20, 184, 166, 0.22);
   color: #99f6e4;
+}
+.rarity-mythic .hc-trait {
+  background: rgba(250, 204, 21, 0.22);
+  color: #fef08a;
 }
 .hc-highlight {
   font-size: 10.5px;
@@ -840,6 +923,17 @@ html, body {
 }
 
 /* Mini Binder Card */
+.binder-search {
+  width: 100%;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 12px;
+  color: #fff;
+  font-size: 13px;
+  margin-bottom: 8px;
+  font-family: inherit;
+}
 .binder-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -856,6 +950,12 @@ html, body {
   border-color: rgba(148, 163, 184, 0.15);
   opacity: 0.52;
   filter: grayscale(0.8);
+}
+.mini-card.locked.locked-mythic {
+  border-color: rgba(250, 204, 21, 0.45);
+  opacity: 0.72;
+  filter: none;
+  background: linear-gradient(155deg, rgba(124, 58, 237, 0.22), #0b141e);
 }
 .mini-top {
   display: flex;
@@ -910,7 +1010,7 @@ html, body {
   border-radius: 999px;
 }
 
-/* ---------- Stacked Pack Reveal Overlay ---------- */
+/* ---------- Stacked Pack Reveal Overlay (ZERO CLIPPING!) ---------- */
 .overlay {
   position: fixed;
   inset: 0;
@@ -920,7 +1020,7 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 18px 16px;
   overflow-y: auto;
 }
 .overlay.open { display: flex; }
@@ -948,6 +1048,11 @@ html, body {
 .foil-pack.pack-holo {
   background: linear-gradient(145deg, #be185d, #312e81 50%, #0891b2);
   border-color: #f472b6;
+}
+.foil-pack.pack-mythic {
+  background: linear-gradient(145deg, #1e1b4b, #7c2d12 50%, #9333ea);
+  border-color: #fde047;
+  box-shadow: 0 0 44px rgba(250, 204, 21, 0.6), 0 0 65px rgba(236, 72, 153, 0.45);
 }
 .foil-pack.pack-leafs {
   background: linear-gradient(145deg, #003e7e, #0f172a 58%, #1d4ed8);
@@ -981,15 +1086,18 @@ html, body {
 
 .deck-area {
   position: relative;
-  width: 292px;
-  height: 392px;
+  width: 294px;
+  height: 432px;
   perspective: 1100px;
-  margin: 8px 0 12px;
+  margin: 6px 0 12px;
 }
 
 .stack-ghost {
   position: absolute;
-  inset: 0;
+  left: 4px;
+  right: 4px;
+  top: 28px;
+  bottom: 12px;
   border-radius: 18px;
   background: linear-gradient(145deg, #0e2a38, #09131c);
   border: 2px solid rgba(20, 184, 166, 0.35);
@@ -1007,7 +1115,7 @@ html, body {
   cursor: pointer;
 }
 .flip-container.flipped { transform: rotateY(180deg); }
-.flip-container.charging { animation: cardShake 0.45s ease-in-out; }
+.flip-container.charging { animation: cardShake 0.55s ease-in-out; }
 .flip-container.swiping-out {
   transform: rotateY(180deg) translateX(-125%) rotate(-14deg);
   opacity: 0;
@@ -1015,10 +1123,10 @@ html, body {
 
 @keyframes cardShake {
   0%, 100% { transform: translateX(0) rotate(0); }
-  20% { transform: translateX(-6px) rotate(-2deg); }
-  40% { transform: translateX(6px) rotate(2deg); }
-  60% { transform: translateX(-5px) rotate(-1.5deg); }
-  80% { transform: translateX(5px) rotate(1.5deg); }
+  15% { transform: translateX(-7px) rotate(-2.4deg); }
+  35% { transform: translateX(7px) rotate(2.4deg); }
+  55% { transform: translateX(-6px) rotate(-1.8deg); }
+  75% { transform: translateX(6px) rotate(1.8deg); }
 }
 
 .flip-face {
@@ -1027,13 +1135,15 @@ html, body {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 
 .card-back {
   width: 286px;
-  height: 386px;
+  height: 390px;
+  margin-top: 18px;
   border-radius: 18px;
   background: radial-gradient(circle at top, #134e4a, #09131c 75%);
   border: 3px solid var(--teal-bright);
@@ -1054,6 +1164,11 @@ html, body {
   border-color: #f472b6;
   box-shadow: 0 0 38px rgba(236, 72, 153, 0.65), 0 0 55px rgba(56, 189, 248, 0.4);
 }
+.card-back.tease-mythic {
+  background: radial-gradient(circle at top, #581c87, #090612 72%);
+  border: 3px solid #fde047;
+  box-shadow: 0 0 42px rgba(250, 204, 21, 0.8), 0 0 70px rgba(236, 72, 153, 0.65);
+}
 .card-back img {
   width: 112px;
   height: 112px;
@@ -1067,19 +1182,33 @@ html, body {
   transform: rotateY(180deg);
 }
 
-.pull-tag {
-  position: absolute;
-  top: -10px;
-  right: 8px;
-  z-index: 10;
-  font-size: 11px;
-  font-weight: 900;
-  padding: 4px 10px;
-  border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+/* Cleanly floats ABOVE the hockey-card — NEVER clipped! */
+.reveal-card-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
 }
-.pull-tag.new { background: #14b8a6; color: #042f2e; }
-.pull-tag.dupe { background: #fbbf24; color: #111827; }
+
+.pull-tag-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 4px 12px;
+  border-radius: 999px;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+}
+.pull-tag-bar.new { background: #14b8a6; color: #042f2e; }
+.pull-tag-bar.mythic-new {
+  background: linear-gradient(90deg, #fde047, #f97316, #ec4899);
+  color: #111827;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.75);
+}
+.pull-tag-bar.dupe { background: #fbbf24; color: #111827; }
 
 .recap-row {
   display: grid;
@@ -1105,6 +1234,11 @@ html, body {
   flex-direction: column;
   justify-content: space-between;
   gap: 8px;
+}
+.shop-item.mythic-shop {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.25), rgba(245, 158, 11, 0.16), var(--bg-card));
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
 }
 .shop-item h3 { margin: 0; font-size: 13.5px; font-weight: 900; }
 .shop-item p { margin: 0; font-size: 11.5px; color: var(--text-muted); line-height: 1.3; }
@@ -1206,7 +1340,9 @@ html, body {
   overflow-x: auto;
   margin-bottom: 10px;
   padding-bottom: 2px;
+  scrollbar-width: none;
 }
+.filter-row::-webkit-scrollbar { display: none; }
 
 /* ---------- Bottom Navigation ---------- */
 .bottom-nav {
@@ -1245,10 +1381,10 @@ html, body {
   color: #fff;
 }
 
-/* ---------- Toast & Confetti ---------- */
+/* ---------- Toast & Flash ---------- */
 .toast {
   position: fixed;
-  top: 70px;
+  top: 96px;
   left: 50%;
   transform: translateX(-50%) translateY(-14px);
   z-index: 200;
@@ -1273,11 +1409,15 @@ html, body {
   inset: 0;
   z-index: 150;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(255,255,255,0.85), rgba(236,72,153,0.45), transparent 70%);
+  background: radial-gradient(circle, rgba(255,255,255,0.88), rgba(236,72,153,0.48), transparent 70%);
   opacity: 0;
+}
+.holo-flash.mythic-boom {
+  background: radial-gradient(circle, rgba(254, 249, 195, 0.95), rgba(245, 158, 11, 0.65), rgba(124, 58, 237, 0.45), transparent 76%);
+  animation: flashBoom 0.95s ease-out;
 }
 .holo-flash.boom { animation: flashBoom 0.65s ease-out; }
 @keyframes flashBoom {
-  0% { opacity: 0.95; }
+  0% { opacity: 0.98; }
   100% { opacity: 0; }
 }

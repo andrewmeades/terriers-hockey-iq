@@ -86,12 +86,35 @@
     noise.start(now);
   }
 
-  // Zombie Nation–inspired bouncing stadium chant loop (original arena synth arrangement)
+  function playCrowdRoar(duration = 1.2, vol = 0.16) {
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const len = Math.floor(c.sampleRate * duration);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((i / len) * Math.PI);
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 950;
+    bp.Q.value = 0.8;
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol, now);
+    src.connect(bp); bp.connect(g); g.connect(c.destination);
+    src.start(now);
+  }
+
+  // Zombie Nation–inspired bouncing stadium chant loop
   const CHANT_NOTES = [
-    220.00, 0, 261.63, 293.66,  // A3, -, C4, D4
-    329.63, 0, 329.63, 293.66,  // E4, -, E4, D4
-    261.63, 0, 293.66, 261.63,  // C4, -, D4, C4
-    220.00, 0, 196.00, 220.00   // A3, -, G3, A3
+    220.00, 0, 261.63, 293.66,
+    329.63, 0, 329.63, 293.66,
+    261.63, 0, 293.66, 261.63,
+    220.00, 0, 196.00, 220.00
   ];
 
   function startPackSuspense() {
@@ -99,7 +122,7 @@
     if (!isSfxOn()) return;
     getCtx();
     suspenseStep = 0;
-    const stepMs = 185; // ~162 BPM arena bounce
+    const stepMs = 185;
     const tick = () => {
       if (!isSfxOn()) { stopPackSuspense(); return; }
       const idx = suspenseStep % CHANT_NOTES.length;
@@ -129,7 +152,6 @@
     if (!isSfxOn()) return;
     const c = getCtx();
     if (!c) return;
-    // Foil tear noise swoosh
     const len = Math.floor(c.sampleRate * 0.22);
     const buf = c.createBuffer(1, len, c.sampleRate);
     const d = buf.getChannelData(0);
@@ -144,7 +166,6 @@
     src.connect(bp); bp.connect(g); g.connect(c.destination);
     src.start();
 
-    // Arena Organ "CHARGE!" (G4 - C5 - E5 - G5 -- E5 - G5!)
     const organ = [
       [392.00, 0.08, 0.11],
       [523.25, 0.20, 0.11],
@@ -161,7 +182,13 @@
 
   function playPreFlipRiser(rarity) {
     if (!isSfxOn()) return;
-    if (rarity === "holo") {
+    if (rarity === "mythic") {
+      playKick(0, 0.30);
+      playKick(0.22, 0.30);
+      playKick(0.44, 0.32);
+      playTone(140, 0, 0.64, "sawtooth", 0.13, 1046);
+      playTone(220, 0.08, 0.56, "triangle", 0.12, 1568);
+    } else if (rarity === "holo") {
       playTone(180, 0, 0.45, "sawtooth", 0.12, 880);
       playTone(270, 0.08, 0.37, "triangle", 0.10, 1320);
     } else if (rarity === "gold") {
@@ -173,8 +200,17 @@
 
   function playCardReveal(rarity) {
     if (!isSfxOn()) return;
-    if (rarity === "holo") {
-      // Booming NHL Goal Horn (detuned low brass triad) + Rainbow Sparkle Chimes
+    if (rarity === "mythic") {
+      // DOUBLE NHL GOAL HORN + CROWD ROAR + CHAMPIONSHIP CHIMES!
+      playCrowdRoar(1.45, 0.18);
+      [116.54, 146.83, 174.61, 118.2].forEach(f => {
+        playTone(f, 0.0, 0.55, "sawtooth", 0.12);
+        playTone(f, 0.62, 0.90, "sawtooth", 0.12);
+      });
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568.0, 2093.0].forEach((f, i) => {
+        playTone(f, 0.12 + i * 0.08, 0.46, "triangle", 0.12);
+      });
+    } else if (rarity === "holo") {
       [116.54, 146.83, 174.61, 118.2].forEach(f => {
         playTone(f, 0.0, 0.85, "sawtooth", 0.11);
       });
@@ -182,7 +218,6 @@
         playTone(f, 0.18 + i * 0.075, 0.38, "triangle", 0.11);
       });
     } else if (rarity === "gold") {
-      // All-Star Brass Fanfare
       [[392,0,0.14],[523.25,0.12,0.14],[659.25,0.24,0.18],[783.99,0.40,0.42]].forEach(([f,t,d]) => {
         playTone(f, t, d, "sawtooth", 0.09);
         playTone(f * 0.5, t, d, "triangle", 0.08);
@@ -220,7 +255,6 @@
     playTone(480, 0, 0.09, "sine", 0.06, 220);
   }
 
-  // Reliable Built-In Coach Voice (uses device's default generic voice cleanly)
   function speakCoach(text) {
     if (!isVoiceOn()) return;
     if (!("speechSynthesis" in window)) return;

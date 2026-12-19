@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Orillia Terriers U11 — Hockey IQ &amp; Card Collector</title>
+  <title>Orillia Terriers U11 — Hockey IQ &amp; 128-Card Collector</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" href="logo.png" />
   <meta name="theme-color" content="#060d14" />
@@ -14,21 +14,33 @@
   <div class="toast" id="toast"></div>
 
   <div class="app-shell">
-    <!-- TOP HEADER -->
+    <!-- TOP HEADER (2-Row Zero-Overlap Mobile Bar) -->
     <header class="topbar">
-      <div class="brand-wrap">
-        <img src="logo.png" alt="Orillia Terriers Logo" class="brand-logo" />
-        <div class="brand-text">
-          <h1>ORILLIA TERRIERS <span>U11</span></h1>
-          <p>Full-Ice Hockey IQ • Card Collector</p>
+      <div class="topbar-row1">
+        <div class="brand-wrap">
+          <img src="logo.png" alt="Orillia Terriers Logo" class="brand-logo" />
+          <div class="brand-text">
+            <h1>ORILLIA TERRIERS <span>U11</span></h1>
+            <p>Full-Ice Hockey IQ • 128-Card Collector</p>
+          </div>
+        </div>
+        <div class="top-controls">
+          <button class="icon-btn active" id="btnToggleVoice" title="Toggle Coach Voice">🗣️</button>
+          <button class="icon-btn active" id="btnToggleSfx" title="Toggle Arena Music &amp; SFX">🔊</button>
+          <button class="icon-btn" id="btnOpenProfile" title="Edit Player Tag">✏️</button>
         </div>
       </div>
-      <div class="top-controls">
-        <button class="pill-stat pucks" id="btnTopPucks" title="Terrier Pucks — Open Pro Shop">⚫ <span id="hdrPucks">0</span></button>
-        <button class="pill-stat" id="btnTopCards" title="Open Card Binder">🃏 <span id="hdrCards">0/36</span></button>
-        <button class="icon-btn active" id="btnToggleVoice" title="Toggle Coach Voice">🗣️</button>
-        <button class="icon-btn active" id="btnToggleSfx" title="Toggle Arena Music &amp; SFX">🔊</button>
-        <button class="icon-btn" id="btnOpenProfile" title="Edit Player Tag">✏️</button>
+
+      <div class="topbar-row2">
+        <button class="pill-stat pucks" id="btnTopPucks" title="Terrier Pucks — Open Pro Shop">
+          ⚫ <span id="hdrPucks">0</span> Pucks
+        </button>
+        <button class="pill-stat" id="btnTopCards" title="Open Card Binder">
+          🃏 <span id="hdrCards">0/128</span>
+        </button>
+        <button class="pill-stat mythic-pill" id="btnTopMythic" title="View 4 Mythic Chase Cards">
+          🔥 <span id="hdrMythics">0/4</span> Mythic
+        </button>
       </div>
     </header>
 
@@ -141,8 +153,8 @@
         <div class="mastery-track">
           <div class="mastery-fill" id="masteryFill" style="width:0%;"></div>
         </div>
-        <button class="btn btn-holo btn-sm btn-full" id="btnClaimMasteryHolo" style="display:none;margin-top:10px;">
-          🌈 CLAIM MASTER HOLO PACK!
+        <button class="btn btn-mythic btn-sm btn-full" id="btnClaimMasteryHolo" style="display:none;margin-top:10px;">
+          🌈 CLAIM MASTER HOLO / MYTHIC PACK!
         </button>
       </div>
     </main>
@@ -217,7 +229,7 @@
       </div>
     </section>
 
-    <!-- VIEW 4: CARD BINDER -->
+    <!-- VIEW 4: 128-CARD BINDER -->
     <section class="view" id="viewBinder">
       <!-- Personal Upgradeable Terriers Card -->
       <div class="panel">
@@ -239,15 +251,19 @@
       </div>
 
       <div class="section-title">
-        <span>🃏 NHL Card Binder (<span id="binderCount">0/36</span>)</span>
+        <span>🃏 NHL Card Binder (<span id="binderCount">0/128</span>)</span>
         <button class="btn btn-ghost btn-sm" id="btnBinderBackup">🛡️ Backup Key</button>
       </div>
 
+      <input type="text" class="binder-search" id="inpBinderSearch" placeholder="🔍 Search player, team (e.g. TOR), or #..." />
+
       <div class="filter-row" id="binderFilters">
-        <button class="zone-pill active" data-filter="all">All (36)</button>
-        <button class="zone-pill" data-filter="tor">🍁 Maple Leafs</button>
+        <button class="zone-pill active" data-filter="all">All (128)</button>
+        <button class="zone-pill mythic-filter" data-filter="mythic">🔥 Mythic (4)</button>
+        <button class="zone-pill" data-filter="holo">🌈 Holo (12)</button>
+        <button class="zone-pill" data-filter="tor">🍁 Leafs (18)</button>
         <button class="zone-pill" data-filter="goalies">🥅 Goalies</button>
-        <button class="zone-pill" data-filter="rare">✨ Gold &amp; Holo</button>
+        <button class="zone-pill" data-filter="gold">🏆 Gold</button>
         <button class="zone-pill" data-filter="missing">🔒 Missing</button>
       </div>
 
@@ -262,7 +278,7 @@
           <div style="font-size:28px;font-weight:900;">⚫ <span id="shopPucks">0</span></div>
         </div>
         <div style="text-align:right;font-size:11.5px;color:var(--text-muted);max-width:56%;">
-          Earn Pucks on every right play, shift, and duplicate card (+15 to +150 ⚫)!
+          Earn Pucks on every right play, shift, and duplicate card (+15 to +300 ⚫)!
         </div>
       </div>
 
@@ -316,7 +332,7 @@
       </div>
       <div class="foil-pack" id="foilPackEl">
         <div style="font-size:11px;font-weight:900;letter-spacing:1.2px;color:#fff;background:rgba(0,0,0,0.45);padding:4px 10px;border-radius:999px;">
-          2026-27 EDITION
+          2026-27 • 128-CARD SET
         </div>
         <img src="logo.png" alt="Orillia Terriers" class="pack-logo" />
         <div style="text-align:center;">
@@ -331,10 +347,10 @@
 
     <!-- Phase 2: Stacked 1-by-1 Reveal -->
     <div class="reveal-stage" id="packRevealPhase" style="display:none;">
-      <div style="font-size:13px;font-weight:900;color:var(--gold-bright);letter-spacing:0.6px;margin-bottom:4px;" id="revealHeader">
+      <div style="font-size:13px;font-weight:900;color:var(--gold-bright);letter-spacing:0.6px;margin-bottom:3px;text-align:center;" id="revealHeader">
         CARD 1 OF 3 — TAP TO REVEAL!
       </div>
-      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;" id="revealHint">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;text-align:center;" id="revealHint">
         Tap the card to flip it over!
       </div>
 
@@ -354,7 +370,7 @@
       </div>
 
       <button class="btn btn-teal btn-full" id="btnNextRevealCard" style="display:none;max-width:286px;">
-        Swipe or Tap for Next Card →
+        Next Card →
       </button>
     </div>
 
@@ -448,7 +464,7 @@
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
       <div class="field">
         <label for="txtImportKey">Restore Binder From a Saved Key</label>
-        <textarea id="txtImportKey" rows="2" placeholder="Paste OT2-... or OT11-... key here"></textarea>
+        <textarea id="txtImportKey" rows="2" placeholder="Paste OT2-... key here"></textarea>
       </div>
       <button class="btn btn-ghost btn-full" id="btnRestoreKey">🔄 Restore Collection</button>
     </div>
