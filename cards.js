@@ -3305,3 +3305,9 @@ window.getCardImageUrl = function(card) {
   if (card.nhlId) return window.getHeadshotUrl(card.nhlId);
   return "logo.png";
 };
+
+window.getTeamLogoUrl = function(team) {
+  if (!team || team === "ORL") return "logo.png";
+  if (team === "NHL") return "https://assets.nhle.com/logos/nhl/svg/NHL_dark.svg";
+  return "https://assets.nhle.com/logos/nhl/svg/" + String(team).toUpperCase() + "_dark.svg";
+};

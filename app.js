@@ -460,20 +460,56 @@
     state.needsBackupNudge = false;
   }
 
-  // ---------- Card HTML Renderers (Supports Local img/, Selfie, Diamond, Coach, Achievement & Frames!) ----------
-  function getCardBgStyle(card) {
-    if (card.rarity === "diamond") {
-      return `background: linear-gradient(155deg, #082f49 0%, ${card.c1} 45%, #04131f 74%, ${card.c2} 100%);`;
+  // ---------- Metallic Chrome & Foil Card Renderers (v4.1) ----------
+  function getCardColorVars(card) {
+    return `--c1:${card.c1 || "#0f2942"};--c2:${card.c2 || "#09131e"};`;
+  }
+
+  function renderTeamCrestHTML(card, isLocked = false) {
+    const teamCode = isLocked ? (
+      card.rarity === "diamond" ? "ICE"
+      : (card.rarity === "mythic" ? "MYT"
+      : (card.rarity === "coach" ? "ORL"
+      : (card.rarity === "achievement" ? "ORL" : card.team)))
+    ) : card.team;
+
+    if (isLocked && card.rarity !== "coach" && card.rarity !== "achievement") {
+      return `<div class="team-crest-box"><span class="team-crest-code">${teamCode}</span></div>`;
     }
-    if (card.rarity === "mythic") {
-      return `background: linear-gradient(155deg, #1b0b2e 0%, ${card.c1} 45%, #090612 72%, ${card.c2} 100%);`;
-    }
-    return `background: linear-gradient(155deg, ${card.c1} 0%, #09131e 58%, ${card.c2} 100%);`;
+
+    const logoSrc = window.getTeamLogoUrl(card.team);
+    const orlCls = card.team === "ORL" ? " orl-crest" : "";
+    return `
+      <div class="team-crest-box">
+        <span class="team-crest-code">${card.team}</span>
+        <img src="${logoSrc}" alt="${card.team}" class="team-crest-img${orlCls}" onerror="this.style.display='none';" />
+      </div>
+    `;
+  }
+
+  function renderOvrShieldHTML(ovrVal, label = "OVR") {
+    return `
+      <div class="ovr-shield-wrap">
+        <div class="ovr-shield">
+          <div class="num">${ovrVal}</div>
+          <div class="lbl">${label}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFoilLayersHTML() {
+    return `
+      <div class="foil-cracked"></div>
+      <div class="foil-prism"></div>
+      <div class="foil-glare"></div>
+      <div class="foil-sparkle"></div>
+    `;
   }
 
   function renderHeroCardHTML(card) {
     const rMeta = window.RARITY_META[card.rarity] || window.RARITY_META.base;
-    const bgStyle = getCardBgStyle(card);
+    const colorVars = getCardColorVars(card);
     const frameCls = (card.isPersonal && card.frame && card.frame !== "default") ? (" frame-" + card.frame) : "";
     const serial = card.isPersonal
       ? "TERRIER #00"
@@ -482,15 +518,18 @@
     let portraitHTML = "";
     if (card.isPersonal) {
       if (card.hasSelfie) {
-        portraitHTML = `<img src="${card.img}" alt="${card.name}" class="hc-portrait selfie-circle" />`;
+        portraitHTML = `
+          <img src="${card.img}" alt="${card.name}" class="hc-portrait selfie-circle" />
+          <img src="logo.png" alt="Orillia Terriers" class="selfie-corner-crest" />
+        `;
       } else {
-        portraitHTML = `<img src="logo.png" alt="Orillia Terriers" class="hc-portrait" style="background:#fff;border-radius:50%;padding:10px;border:3px solid #14b8a6;" />`;
+        portraitHTML = `<img src="logo.png" alt="Orillia Terriers" class="hc-portrait" style="width:128px;height:128px;margin-bottom:10px;background:#fff;border-radius:50%;padding:10px;border:3px solid #14b8a6;" />`;
       }
     } else {
       const src = window.getCardImageUrl(card);
       portraitHTML = `<img src="${src}" alt="${card.name}" class="hc-portrait"
            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-         <div class="hc-jersey-fallback" style="display:none;">
+         <div class="hc-jersey-fallback" style="display:none;margin-bottom:14px;">
            <span class="jnum">#${card.num}</span>
            <span class="jteam">${card.team} • ${card.pos}</span>
          </div>`;
@@ -504,40 +543,43 @@
     `).join("");
 
     return `
-      <div class="hockey-card hero-card rarity-${card.rarity}${frameCls}" style="${bgStyle}">
-        <div class="card-stripes"></div>
-        <div class="card-holo-sheen"></div>
-        <div class="card-watermark">#${card.num}</div>
+      <div class="hockey-card hero-card rarity-${card.rarity}${frameCls}" style="${colorVars}">
+        <div class="hc-inner">
+          <div class="hc-arena-bg"></div>
+          <div class="card-watermark">#${card.num}</div>
+          ${renderFoilLayersHTML()}
 
-        <div class="hc-top">
-          <div>
-            <span class="hc-rarity">${rMeta.label}</span>
-            <div class="hc-teamline">${card.team} • ${card.pos}</div>
+          <div class="hc-stage">
+            <div class="hc-top">
+              ${renderTeamCrestHTML(card, false)}
+              <div class="hc-top-mid">
+                <span class="hc-rarity">${rMeta.label}</span>
+              </div>
+              ${renderOvrShieldHTML(card.ovr, "OVR")}
+            </div>
+
+            <div class="hc-portrait-wrap">
+              <div class="hc-spotlight"></div>
+              ${portraitHTML}
+            </div>
           </div>
-          <div class="hc-ovr">
-            <div class="num">${card.ovr}</div>
-            <div class="lbl">OVR</div>
+
+          <div class="hc-plate">
+            <div class="hc-name-row">
+              <div class="hc-name">${card.name}</div>
+              <div class="hc-num">#${card.num}</div>
+            </div>
+            <div class="hc-submeta">
+              <span class="hc-trait">${card.trait}</span>
+              <span class="hc-pos-pill">${card.team} • ${card.pos}</span>
+            </div>
+            <div class="hc-highlight">${card.highlight}</div>
+            <div class="hc-stats">${statEntries}</div>
+            <div class="hc-footer">
+              <span>ORILLIA TERRIERS U11</span>
+              <span>${serial}</span>
+            </div>
           </div>
-        </div>
-
-        <div class="hc-portrait-wrap">
-          <div class="hc-spotlight"></div>
-          ${portraitHTML}
-        </div>
-
-        <div class="hc-info">
-          <div class="hc-name-row">
-            <div class="hc-name">${card.name}</div>
-            <div class="hc-num">#${card.num}</div>
-          </div>
-          <div class="hc-trait">${card.trait}</div>
-          <div class="hc-highlight">${card.highlight}</div>
-          <div class="hc-stats">${statEntries}</div>
-        </div>
-
-        <div class="hc-footer">
-          <span>ORILLIA TERRIERS U11</span>
-          <span>${serial}</span>
         </div>
       </div>
     `;
@@ -547,7 +589,7 @@
     const isSpecialLocked = locked && (card.rarity === "diamond" || card.rarity === "mythic" || card.rarity === "coach" || card.rarity === "achievement");
     const lockedExtraCls = isSpecialLocked ? (" locked-" + card.rarity) : "";
     const frameCls = (!locked && card.isPersonal && card.frame && card.frame !== "default") ? (" frame-" + card.frame) : "";
-    const bgStyle = locked ? "" : getCardBgStyle(card);
+    const colorVars = locked ? "" : getCardColorVars(card);
 
     let imgHTML = "";
     if (locked) {
@@ -555,24 +597,19 @@
         : (card.rarity === "mythic" ? "🔥"
         : (card.rarity === "coach" ? "📋"
         : (card.rarity === "achievement" ? "🏆" : "🔒")));
-      imgHTML = `<div style="font-size:28px;opacity:${isSpecialLocked ? 0.92 : 0.45};">${ico}</div>`;
+      imgHTML = `<div style="font-size:28px;opacity:${isSpecialLocked ? 0.94 : 0.45};">${ico}</div>`;
     } else if (card.isPersonal) {
       imgHTML = card.hasSelfie
         ? `<img src="${card.img}" alt="${card.name}" class="mini-img selfie-circle" />`
-        : `<img src="logo.png" alt="Terriers" class="mini-img" style="background:#fff;border-radius:50%;padding:5px;" />`;
+        : `<img src="logo.png" alt="Terriers" class="mini-img" style="width:66px;height:66px;margin-bottom:8px;background:#fff;border-radius:50%;padding:5px;" />`;
     } else {
       const src = window.getCardImageUrl(card);
       imgHTML = `<img src="${src}" alt="${card.name}" class="mini-img"
            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-         <div class="hc-jersey-fallback" style="display:none;width:54px;height:54px;border-width:2px;">
+         <div class="hc-jersey-fallback" style="display:none;width:54px;height:54px;border-width:2px;margin-bottom:10px;">
            <span style="font-size:16px;">#${card.num}</span>
          </div>`;
     }
-
-    const lockedTopLabel = card.rarity === "diamond" ? "DIAMOND"
-      : (card.rarity === "mythic" ? "MYTHIC"
-      : (card.rarity === "coach" ? "COACH"
-      : (card.rarity === "achievement" ? "TROPHY" : card.team)));
 
     const lockedNameLabel = card.rarity === "diamond" ? "DIAMOND CHASE"
       : (card.rarity === "mythic" ? "MYTHIC CHASE"
@@ -580,16 +617,21 @@
       : (card.rarity === "achievement" ? card.name : "???")));
 
     const cardInner = `
-      <div class="hockey-card mini-card rarity-${locked ? "base" : card.rarity}${frameCls} ${locked ? "locked" : ""}${lockedExtraCls}" style="${bgStyle}">
-        <div class="card-stripes"></div>
-        ${locked ? "" : `<div class="card-holo-sheen"></div>`}
-        <div class="mini-top">
-          <span>${locked ? lockedTopLabel : card.team}</span>
-          <span style="color:var(--gold-bright);">${locked ? "??" : card.ovr}</span>
+      <div class="hockey-card mini-card rarity-${locked ? "base" : card.rarity}${frameCls} ${locked ? "locked" : ""}${lockedExtraCls}" style="${colorVars}">
+        <div class="hc-inner">
+          ${locked ? "" : `<div class="hc-arena-bg"></div>${renderFoilLayersHTML()}`}
+          <div class="mini-stage">
+            <div class="mini-top">
+              ${renderTeamCrestHTML(card, locked)}
+              ${renderOvrShieldHTML(locked ? "??" : card.ovr, "OVR")}
+            </div>
+            <div class="mini-img-wrap">${imgHTML}</div>
+          </div>
+          <div class="mini-plate">
+            <div class="mini-name">${locked ? lockedNameLabel : card.name}</div>
+            <div class="mini-sub">${card.pos} • #${card.num}</div>
+          </div>
         </div>
-        <div class="mini-img-wrap">${imgHTML}</div>
-        <div class="mini-name">${locked ? lockedNameLabel : card.name}</div>
-        <div class="mini-sub">${card.pos} • #${card.num}</div>
       </div>
     `;
 
@@ -608,6 +650,61 @@
         ${cardInner}
       </div>
     `;
+  }
+
+  // ---------- Interactive 3D Foil Tilt + Specular Glare + Mobile Gyroscope ----------
+  let activeTiltCard = null;
+
+  function applyCardTilt(hc, nx, ny) {
+    if (!hc) return;
+    const clampedX = Math.max(-1, Math.min(1, nx));
+    const clampedY = Math.max(-1, Math.min(1, ny));
+    hc.classList.add("is-tilting");
+    hc.style.transform = `perspective(900px) rotateY(${(clampedX * 15).toFixed(2)}deg) rotateX(${(-clampedY * 13).toFixed(2)}deg)`;
+    hc.style.setProperty("--mx", `${(50 + clampedX * 42).toFixed(1)}%`);
+    hc.style.setProperty("--my", `${(50 + clampedY * 42).toFixed(1)}%`);
+    hc.style.setProperty("--bg-x", `${(50 - clampedX * 45).toFixed(1)}%`);
+    hc.style.setProperty("--bg-y", `${(50 - clampedY * 45).toFixed(1)}%`);
+  }
+
+  function resetCardTilt(hc) {
+    if (!hc) return;
+    hc.classList.remove("is-tilting");
+    hc.style.transform = "";
+    hc.style.setProperty("--mx", "50%");
+    hc.style.setProperty("--my", "24%");
+  }
+
+  function attachFoilTilt(hc) {
+    activeTiltCard = hc || null;
+    if (!hc) return;
+    const handlePointer = (clientX, clientY) => {
+      const r = hc.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const nx = ((clientX - r.left) / r.width - 0.5) * 2;
+      const ny = ((clientY - r.top) / r.height - 0.5) * 2;
+      applyCardTilt(hc, nx, ny);
+    };
+    hc.onmousemove = (e) => handlePointer(e.clientX, e.clientY);
+    hc.ontouchmove = (e) => {
+      if (e.touches && e.touches[0]) handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+    };
+    hc.onmouseleave = () => resetCardTilt(hc);
+    hc.ontouchend = () => resetCardTilt(hc);
+  }
+
+  // Passive mobile gyroscope shimmer (works automatically on Android Chrome when tilting phone!)
+  if (typeof window !== "undefined" && "DeviceOrientationEvent" in window) {
+    window.addEventListener("deviceorientation", (e) => {
+      if (!activeTiltCard || !document.body.contains(activeTiltCard)) return;
+      if (e.gamma === null || e.beta === null) return;
+      const gx = Math.max(-1, Math.min(1, e.gamma / 28));
+      const gy = Math.max(-1, Math.min(1, (e.beta - 42) / 28));
+      activeTiltCard.style.setProperty("--mx", `${(50 + gx * 42).toFixed(1)}%`);
+      activeTiltCard.style.setProperty("--my", `${(40 + gy * 42).toFixed(1)}%`);
+      activeTiltCard.style.setProperty("--bg-x", `${(50 - gx * 48).toFixed(1)}%`);
+      activeTiltCard.style.setProperty("--bg-y", `${(50 - gy * 48).toFixed(1)}%`);
+    }, { passive: true });
   }
 
   // ---------- Navigation & UI Refresh ----------
@@ -1577,6 +1674,7 @@
         ? "Next Card →"
         : (activePack.pulls.length === 1 ? "Add to Binder ✓" : "See Pack Recap →");
       nextBtn.style.display = "flex";
+      attachFoilTilt($("revealCardFront").querySelector(".hero-card"));
     }, delay);
   }
 
@@ -1621,7 +1719,7 @@
 
   function closePackOverlay(goBinder = false) {
     window.TerriersAudio.stopPackSuspense();
-    $("packOverlay").classList.remove("open");
+    $("packOverlay").classList.remove("open"); activeTiltCard = null;
     activePack = null;
     if (pendingAchievementsQueue.length > 0) {
       setTimeout(flushAchievementQueue, 260);
@@ -1740,19 +1838,7 @@
 
     $("modalInspect").classList.add("open");
 
-    const hc = slot.querySelector(".hero-card");
-    if (hc) {
-      const handleMove = (clientX, clientY) => {
-        const r = hc.getBoundingClientRect();
-        const nx = ((clientX - r.left) / r.width - 0.5) * 2;
-        const ny = ((clientY - r.top) / r.height - 0.5) * 2;
-        hc.style.transform = `perspective(800px) rotateY(${nx * 14}deg) rotateX(${-ny * 12}deg)`;
-      };
-      hc.onmousemove = (e) => handleMove(e.clientX, e.clientY);
-      hc.ontouchmove = (e) => handleMove(e.touches[0].clientX, e.touches[0].clientY);
-      hc.onmouseleave = () => { hc.style.transform = ""; };
-      hc.ontouchend = () => { hc.style.transform = ""; };
-    }
+    attachFoilTilt(slot.querySelector(".hero-card"));
   }
   window._inspectCard = openInspector;
 
@@ -1797,7 +1883,7 @@
   }
 
   async function sharePersonalCardImage() {
-    showToast("📸 Rendering your Orillia Terriers Card...");
+    showToast("📸 Rendering Chrome Hockey Card...");
     const card = buildPersonalCard();
     const frameObj = CARD_FRAMES.find((f) => f.id === card.frame) || CARD_FRAMES[0];
     const W = 640, H = 900;
@@ -1806,83 +1892,133 @@
     canvas.height = H;
     const ctx = canvas.getContext("2d");
 
-    // Dark arena backdrop
+    // Dark Arena Backdrop
     ctx.fillStyle = "#040a10";
     ctx.fillRect(0, 0, W, H);
 
-    // Card body
-    roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
-    const cg = ctx.createLinearGradient(32, 32, W - 32, H - 32);
+    // Metallic Outer Bezel (Crisp 18px sports-card corners!)
+    const bezelGrad = ctx.createLinearGradient(24, 24, W - 24, H - 24);
+    if (card.frame === "playoff_flame") {
+      bezelGrad.addColorStop(0, "#7f1d1d"); bezelGrad.addColorStop(0.25, "#fde047"); bezelGrad.addColorStop(0.5, "#f97316"); bezelGrad.addColorStop(0.75, "#fef08a"); bezelGrad.addColorStop(1, "#991b1b");
+    } else if (card.frame === "diamond_prism" || card.frame === "ice_shatter") {
+      bezelGrad.addColorStop(0, "#0284c7"); bezelGrad.addColorStop(0.25, "#ffffff"); bezelGrad.addColorStop(0.5, "#38bdf8"); bezelGrad.addColorStop(0.75, "#e0f2fe"); bezelGrad.addColorStop(1, "#075985");
+    } else if (card.rarity === "mythic" || card.rarity === "gold") {
+      bezelGrad.addColorStop(0, "#784f0e"); bezelGrad.addColorStop(0.22, "#fef9c3"); bezelGrad.addColorStop(0.5, "#d97706"); bezelGrad.addColorStop(0.76, "#fffbeb"); bezelGrad.addColorStop(1, "#6b4208");
+    } else {
+      bezelGrad.addColorStop(0, "#475569"); bezelGrad.addColorStop(0.25, "#f8fafc"); bezelGrad.addColorStop(0.5, "#94a3b8"); bezelGrad.addColorStop(0.75, "#ffffff"); bezelGrad.addColorStop(1, "#334155");
+    }
+
+    ctx.save();
+    ctx.shadowColor = frameObj.border;
+    ctx.shadowBlur = 24;
+    roundRectPath(ctx, 26, 26, W - 52, H - 52, 20);
+    ctx.fillStyle = bezelGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // Inner Card Face
+    roundRectPath(ctx, 38, 38, W - 76, H - 76, 13);
+    const cg = ctx.createLinearGradient(38, 38, W - 38, H - 38);
     cg.addColorStop(0, card.c1);
-    cg.addColorStop(0.55, "#09131e");
+    cg.addColorStop(0.52, "#101e2e");
     cg.addColorStop(1, card.c2);
     ctx.fillStyle = cg;
     ctx.fill();
 
-    // Diagonal stripes inside card
+    // Arena glass/boards & subtle rainbow foil inside inner clip
     ctx.save();
-    roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
+    roundRectPath(ctx, 38, 38, W - 76, H - 76, 13);
     ctx.clip();
-    ctx.strokeStyle = "rgba(255,255,255,0.08)";
-    ctx.lineWidth = 22;
-    for (let i = -H; i < W + H; i += 64) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H * 0.7, H); ctx.stroke();
+    const arenaGrad = ctx.createLinearGradient(0, 38, 0, 560);
+    arenaGrad.addColorStop(0, "rgba(6,13,22,0.38)");
+    arenaGrad.addColorStop(0.68, "rgba(226,232,240,0.22)");
+    arenaGrad.addColorStop(0.76, "rgba(248,250,252,0.30)");
+    arenaGrad.addColorStop(0.82, "rgba(220,38,38,0.24)");
+    arenaGrad.addColorStop(1, "rgba(6,13,22,0.92)");
+    ctx.fillStyle = arenaGrad;
+    ctx.fillRect(38, 38, W - 76, 522);
+
+    if (card.rarity === "mythic" || card.frame === "diamond_prism") {
+      const prism = ctx.createLinearGradient(38, 38, W - 38, 520);
+      prism.addColorStop(0, "rgba(255,0,128,0.16)");
+      prism.addColorStop(0.35, "rgba(253,224,71,0.18)");
+      prism.addColorStop(0.65, "rgba(56,189,248,0.20)");
+      prism.addColorStop(1, "rgba(168,85,247,0.16)");
+      ctx.fillStyle = prism;
+      ctx.fillRect(38, 38, W - 76, 520);
     }
     ctx.restore();
 
-    // Frame border glow
-    ctx.save();
-    ctx.shadowColor = frameObj.border;
-    ctx.shadowBlur = 26;
-    roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
-    ctx.strokeStyle = frameObj.border;
-    ctx.lineWidth = 9;
+    // Inner specular hairline rim
+    roundRectPath(ctx, 38, 38, W - 76, H - 76, 13);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.restore();
 
-    // Top-left rarity pill & team
+    // Top-left Team Crest Box
+    const logoImg = await loadImageSafe("logo.png", false);
+    roundRectPath(ctx, 60, 58, 92, 108, 10);
+    ctx.fillStyle = "rgba(6, 13, 22, 0.78)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 24px 'Barlow Condensed', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("ORL", 106, 86);
+    if (logoImg) {
+      ctx.beginPath(); ctx.arc(106, 128, 30, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.drawImage(logoImg, 80, 102, 52, 52);
+    }
+
+    // Center-top Rarity Stamp
     const rMeta = window.RARITY_META[card.rarity] || window.RARITY_META.base;
-    roundRectPath(ctx, 64, 68, 210, 42, 21);
+    roundRectPath(ctx, W / 2 - 92, 62, 184, 38, 7);
     ctx.fillStyle = card.rarity === "mythic" ? "#fde047" : (card.rarity === "gold" ? "#fbbf24" : "#14b8a6");
     ctx.fill();
     ctx.fillStyle = "#09131e";
-    ctx.font = "900 20px sans-serif";
+    ctx.font = "900 21px 'Barlow Condensed', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(rMeta.label, 169, 96);
+    ctx.fillText(rMeta.label, W / 2, 88);
 
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "900 22px sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText(`ORILLIA TERRIERS • ${card.pos}`, 68, 142);
-
-    // Top-right OVR box
-    roundRectPath(ctx, W - 178, 64, 114, 102, 22);
-    ctx.fillStyle = "rgba(9, 19, 30, 0.9)";
+    // Top-right Die-Cut Shield OVR Badge
+    const drawShield = (sx, sy, sw, sh) => {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + sw, sy);
+      ctx.lineTo(sx + sw, sy + sh * 0.76);
+      ctx.lineTo(sx + sw / 2, sy + sh);
+      ctx.lineTo(sx, sy + sh * 0.76);
+      ctx.closePath();
+    };
+    drawShield(W - 166, 56, 106, 122);
+    ctx.fillStyle = bezelGrad;
     ctx.fill();
-    ctx.strokeStyle = "#fde047";
-    ctx.lineWidth = 4;
-    ctx.stroke();
+    drawShield(W - 162, 60, 98, 114);
+    ctx.fillStyle = "#09131e";
+    ctx.fill();
     ctx.fillStyle = "#fde047";
-    ctx.font = "900 54px sans-serif";
+    ctx.font = "900 60px 'Barlow Condensed', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(String(card.ovr), W - 121, 126);
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "900 16px sans-serif";
-    ctx.fillText("OVR", W - 121, 152);
+    ctx.fillText(String(card.ovr), W - 113, 122);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "800 18px 'Barlow Condensed', sans-serif";
+    ctx.fillText("OVR", W - 113, 148);
 
     // Watermark jersey #
     ctx.fillStyle = "rgba(255,255,255,0.08)";
-    ctx.font = "italic 900 170px sans-serif";
+    ctx.font = "italic 900 190px 'Barlow Condensed', sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText("#" + card.num, W - 56, 330);
+    ctx.fillText("#" + card.num, W - 56, 350);
 
     // Portrait circle (Selfie or Terriers Logo)
-    const cx = W / 2, cy = 315, pr = 132;
-    const spot = ctx.createRadialGradient(cx, cy, 20, cx, cy, 175);
+    const cx = W / 2, cy = 322, pr = 136;
+    const spot = ctx.createRadialGradient(cx, cy, 20, cx, cy, 185);
     spot.addColorStop(0, "rgba(255,255,255,0.38)");
     spot.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = spot;
-    ctx.beginPath(); ctx.arc(cx, cy, 175, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, 185, 0, Math.PI * 2); ctx.fill();
 
     const portraitImg = await loadImageSafe(card.img, false);
     if (portraitImg) {
@@ -1891,88 +2027,93 @@
       if (!card.hasSelfie) {
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(cx - pr, cy - pr, pr * 2, pr * 2);
-        ctx.drawImage(portraitImg, cx - 104, cy - 104, 208, 208);
+        ctx.drawImage(portraitImg, cx - 106, cy - 106, 212, 212);
       } else {
         ctx.drawImage(portraitImg, cx - pr, cy - pr, pr * 2, pr * 2);
       }
       ctx.restore();
     }
     ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2);
-    ctx.strokeStyle = frameObj.border;
+    ctx.strokeStyle = "#fde047";
     ctx.lineWidth = 7;
     ctx.stroke();
 
-    // Small Orillia Terriers crest badge on corner of portrait if selfie is used
-    if (card.hasSelfie) {
-      const logoImg = await loadImageSafe("logo.png", false);
-      if (logoImg) {
-        ctx.beginPath(); ctx.arc(cx + 96, cy + 92, 42, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff"; ctx.fill();
-        ctx.strokeStyle = "#14b8a6"; ctx.lineWidth = 4; ctx.stroke();
-        ctx.drawImage(logoImg, cx + 62, cy + 58, 68, 68);
-      }
+    if (card.hasSelfie && logoImg) {
+      ctx.beginPath(); ctx.arc(cx + 98, cy + 94, 42, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.strokeStyle = "#14b8a6"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.drawImage(logoImg, cx + 64, cy + 60, 68, 68);
     }
 
-    // Bottom info panel
-    roundRectPath(ctx, 60, 482, W - 120, 326, 24);
-    ctx.fillStyle = "rgba(6, 13, 22, 0.88)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.16)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // Full-Width Dark Metallic Bottom Nameplate
+    ctx.save();
+    roundRectPath(ctx, 38, 38, W - 76, H - 76, 13);
+    ctx.clip();
+    ctx.fillStyle = "rgba(6, 13, 22, 0.96)";
+    ctx.fillRect(38, 496, W - 76, H - 534);
+    ctx.fillStyle = frameObj.border;
+    ctx.fillRect(38, 496, W - 76, 5);
+    ctx.restore();
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 40px sans-serif";
+    ctx.font = "900 48px 'Barlow Condensed', sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(card.name, 88, 538);
+    ctx.fillText(card.name.toUpperCase(), 70, 554);
 
-    ctx.fillStyle = "#14b8a6";
-    ctx.font = "900 34px sans-serif";
+    ctx.fillStyle = "#fde047";
+    ctx.font = "900 40px 'Barlow Condensed', sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText("#" + card.num, W - 88, 538);
+    ctx.fillText("#" + card.num, W - 70, 554);
 
     ctx.fillStyle = "#99f6e4";
     ctx.font = "800 22px sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(card.trait, 88, 576);
+    ctx.fillText(card.trait, 70, 590);
 
     ctx.fillStyle = "#cbd5e1";
-    ctx.font = "700 18px sans-serif";
-    ctx.fillText(`Binder: ${uniqueCardCount()}/${TOTAL_CARDS} Cards  •  Mastered: ${masteredCount()}/5`, 88, 610);
+    ctx.font = "800 20px 'Barlow Condensed', sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`ORL • ${card.pos}`, W - 70, 590);
 
-    // 4 Stat Bars
-    const statsList = Object.entries(card.stats);
-    statsList.forEach(([k, v], i) => {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "700 18px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`Binder: ${uniqueCardCount()}/${TOTAL_CARDS} Cards  •  Mastered: ${masteredCount()}/5`, 70, 624);
+
+    // 4 Condensed Stat Bars
+    Object.entries(card.stats).forEach(([k, v], i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      const sx = 88 + col * 244;
-      const sy = 656 + row * 68;
+      const sx = 70 + col * 260;
+      const sy = 674 + row * 70;
       ctx.fillStyle = "#e2e8f0";
-      ctx.font = "900 20px sans-serif";
+      ctx.font = "900 24px 'Barlow Condensed', sans-serif";
       ctx.textAlign = "left";
       ctx.fillText(k, sx, sy);
       ctx.textAlign = "right";
       ctx.fillStyle = "#fde047";
-      ctx.fillText(String(v), sx + 216, sy);
+      ctx.fillText(String(v), sx + 236, sy);
 
-      roundRectPath(ctx, sx, sy + 12, 216, 14, 7);
+      roundRectPath(ctx, sx, sy + 12, 236, 12, 4);
       ctx.fillStyle = "rgba(255,255,255,0.14)";
       ctx.fill();
-      roundRectPath(ctx, sx, sy + 12, Math.max(20, (216 * Math.min(100, v)) / 100), 14, 7);
-      const bgStat = ctx.createLinearGradient(sx, sy, sx + 216, sy);
+      roundRectPath(ctx, sx, sy + 12, Math.max(20, (236 * Math.min(100, v)) / 100), 12, 4);
+      const bgStat = ctx.createLinearGradient(sx, sy, sx + 236, sy);
       bgStat.addColorStop(0, "#14b8a6");
       bgStat.addColorStop(1, "#fbbf24");
       ctx.fillStyle = bgStat;
       ctx.fill();
     });
 
-    // Footer
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "900 17px sans-serif";
+    // Footer Bar
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    ctx.fillRect(70, H - 96, W - 140, 2);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "800 19px 'Barlow Condensed', sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("ORILLIA TERRIERS U11 SELECT", 68, H - 52);
+    ctx.fillText("ORILLIA TERRIERS U11 SELECT", 70, H - 64);
     ctx.textAlign = "right";
-    ctx.fillText(`FRAME: ${frameObj.name.toUpperCase()}`, W - 68, H - 52);
+    ctx.fillText(`FRAME: ${frameObj.name.toUpperCase()}`, W - 70, H - 64);
 
     canvas.toBlob(async (blob) => {
       if (!blob) {
@@ -1998,7 +2139,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast("📸 Hockey card saved! Share it with family or team chat!");
+      showToast("📸 Chrome hockey card saved! Share it with family or team chat!");
     }, "image/png");
   }
 
@@ -2025,7 +2166,7 @@
     refreshHeader();
     renderBinder();
 
-    $("modalInspect").classList.remove("open");
+    $("modalInspect").classList.remove("open"); activeTiltCard = null;
     $("tradeOutDesc").textContent = `1 extra ${card.name} (${card.ovr} OVR) was packaged into this trade code. Text it to your teammate's parent!`;
     $("tradeOutCodeText").textContent = code;
     $("tradeOutSub").textContent = `${card.name} • #${card.num} (${card.team})`;
@@ -2392,32 +2533,38 @@
       const card = cid ? getCardById(cid) : null;
       if (card) {
         const isNatural = card.pos === slot;
-        const bgStyle = getCardBgStyle(card);
+        const colorVars = getCardColorVars(card);
         const frameCls = (card.isPersonal && card.frame && card.frame !== "default") ? (" frame-" + card.frame) : "";
         let img = "";
         if (card.isPersonal) {
           img = card.hasSelfie
-            ? `<img src="${card.img}" alt="${card.name}" class="mini-img selfie-circle" style="width:56px;height:56px;" />`
-            : `<img src="logo.png" alt="Terriers" class="mini-img" style="width:56px;height:56px;background:#fff;border-radius:50%;padding:4px;" />`;
+            ? `<img src="${card.img}" alt="${card.name}" class="mini-img selfie-circle" style="width:62px;height:62px;margin-bottom:5px;" />`
+            : `<img src="logo.png" alt="Terriers" class="mini-img" style="width:58px;height:58px;margin-bottom:7px;background:#fff;border-radius:50%;padding:4px;" />`;
         } else {
           const src = window.getCardImageUrl(card);
-          img = `<img src="${src}" alt="${card.name}" class="mini-img" style="width:60px;height:60px;"
+          img = `<img src="${src}" alt="${card.name}" class="mini-img"
                onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-             <div class="hc-jersey-fallback" style="display:none;width:48px;height:48px;border-width:2px;">
+             <div class="hc-jersey-fallback" style="display:none;width:48px;height:48px;border-width:2px;margin-bottom:10px;">
                <span style="font-size:15px;">#${card.num}</span>
              </div>`;
         }
         el.innerHTML = `
-          <div class="hockey-card lineup-slot-card rarity-${card.rarity}${frameCls}" style="${bgStyle}">
-            <div class="card-stripes"></div>
-            <div class="card-holo-sheen"></div>
-            <div class="mini-top">
-              <span class="slot-badge-pos ${isNatural ? "natural" : ""}">${slot}${isNatural ? "★" : ""}</span>
-              <span style="color:var(--gold-bright);font-size:11px;">${card.ovr}</span>
+          <div class="hockey-card mini-card lineup-slot-card rarity-${card.rarity}${frameCls}" style="${colorVars}">
+            <div class="hc-inner">
+              <div class="hc-arena-bg"></div>
+              ${renderFoilLayersHTML()}
+              <div class="mini-stage">
+                <div class="mini-top">
+                  <span class="slot-badge-pos ${isNatural ? "natural" : ""}">${slot}${isNatural ? "★" : ""}</span>
+                  ${renderOvrShieldHTML(card.ovr, "OVR")}
+                </div>
+                <div class="mini-img-wrap">${img}</div>
+              </div>
+              <div class="mini-plate">
+                <div class="mini-name">${card.name}</div>
+                <div class="mini-sub">${card.team} • #${card.num} (${card.pos})</div>
+              </div>
             </div>
-            <div class="mini-img-wrap" style="height:60px;margin:1px 0;">${img}</div>
-            <div class="mini-name" style="font-size:10px;">${card.name}</div>
-            <div class="mini-sub" style="font-size:8.5px;">${card.team} • #${card.num} (${card.pos})</div>
           </div>
         `;
       } else {
@@ -2997,7 +3144,7 @@
     $("btnStartTradeFromInspect").addEventListener("click", createTradeForInspectedCard);
     $("btnCloseInspect").addEventListener("click", () => $("modalInspect").classList.remove("open"));
     $("modalInspect").addEventListener("click", (e) => {
-      if (e.target === $("modalInspect")) $("modalInspect").classList.remove("open");
+      if (e.target === $("modalInspect")) $("modalInspect").classList.remove("open"); activeTiltCard = null;
     });
 
     $("btnOpenTradeHub").addEventListener("click", openTradeHubModal);

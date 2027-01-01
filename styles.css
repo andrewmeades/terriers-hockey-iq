@@ -2077,3 +2077,753 @@ html, body {
   color: #e2e8f0;
 }
 .trade-guide-box strong { color: #5eead4; }
+
+
+/* =========================================================
+   V4.1 METALLIC CHROME & FOIL HOCKEY CARD REDESIGN
+   Upper Deck / Topps Chrome Aesthetic • Die-Cut Shields •
+   Official NHL Crests • Cracked Ice • Tilt-Reactive Foil
+   ========================================================= */
+:root {
+  --font-card: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* ---------- Metallic Outer Bezel (Replaces Rounded Plastic Borders) ---------- */
+.hockey-card {
+  position: relative;
+  border-radius: 9px;
+  padding: 3.5px;
+  border: none !important;
+  overflow: visible;
+  background: linear-gradient(135deg, #334155 0%, #cbd5e1 26%, #475569 52%, #e2e8f0 78%, #1e293b 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65),
+    0 10px 24px rgba(0, 0, 0, 0.62);
+  font-family: var(--font-card);
+  transition: transform 0.14s ease-out;
+  transform-style: preserve-3d;
+  --mx: 50%;
+  --my: 24%;
+  --bg-x: 50%;
+  --bg-y: 50%;
+}
+
+/* Rarity-Specific Brushed Metallic Bezels */
+.hockey-card.rarity-base {
+  background: linear-gradient(135deg, #273449 0%, #94a3b8 24%, #334155 50%, #cbd5e1 76%, #1e293b 100%);
+}
+.hockey-card.rarity-silver {
+  background: linear-gradient(135deg, #64748b 0%, #ffffff 22%, #94a3b8 48%, #f8fafc 74%, #475569 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 8px 20px rgba(148, 163, 184, 0.28), 0 10px 24px rgba(0,0,0,0.6);
+}
+.hockey-card.rarity-gold {
+  background: linear-gradient(135deg, #784f0e 0%, #fef08a 22%, #b45309 48%, #fffbeb 72%, #6b4208 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 0 18px rgba(245, 158, 11, 0.38), 0 10px 26px rgba(0,0,0,0.65);
+}
+.hockey-card.rarity-holo {
+  background: linear-gradient(135deg, #64748b 0%, #f8fafc 18%, #a5b4fc 38%, #67e8f9 58%, #f9a8d4 78%, #475569 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 0 20px rgba(167, 139, 250, 0.45), 0 10px 28px rgba(0,0,0,0.68);
+}
+.hockey-card.rarity-mythic {
+  background: linear-gradient(135deg, #7c4a03 0%, #fef9c3 18%, #f59e0b 38%, #ec4899 58%, #fef08a 78%, #581c87 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 0 22px rgba(250, 204, 21, 0.65), 0 0 42px rgba(236, 72, 153, 0.4);
+  animation: mythicChromeGlow 3.2s ease-in-out infinite;
+}
+.hockey-card.rarity-diamond {
+  background: linear-gradient(135deg, #0369a1 0%, #ffffff 20%, #7dd3fc 44%, #e0f2fe 66%, #38bdf8 84%, #0c4a6e 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 0 24px rgba(56, 189, 248, 0.72), 0 0 46px rgba(186, 230, 253, 0.45);
+  animation: diamondChromeGlow 2.8s ease-in-out infinite;
+}
+.hockey-card.rarity-coach {
+  background: linear-gradient(135deg, #065f46 0%, #99f6e4 24%, #0d9488 48%, #fef08a 74%, #042f2e 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 0 20px rgba(20, 184, 166, 0.5), 0 10px 26px rgba(0,0,0,0.65);
+}
+.hockey-card.rarity-achievement {
+  background: linear-gradient(135deg, #4c1d95 0%, #fde047 22%, #7c3aed 50%, #fef9c3 76%, #2e1065 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 0 20px rgba(167, 139, 250, 0.48), 0 10px 26px rgba(0,0,0,0.65);
+}
+
+@keyframes mythicChromeGlow {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 0 18px rgba(250, 204, 21, 0.55), 0 0 36px rgba(236, 72, 153, 0.35); }
+  50% { box-shadow: inset 0 1px 0 rgba(255,255,255,1), 0 0 28px rgba(250, 204, 21, 0.82), 0 0 50px rgba(139, 92, 246, 0.58); }
+}
+@keyframes diamondChromeGlow {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 0 18px rgba(56, 189, 248, 0.6), 0 0 36px rgba(224, 242, 254, 0.38); }
+  50% { box-shadow: inset 0 1px 0 rgba(255,255,255,1), 0 0 30px rgba(125, 211, 252, 0.92), 0 0 54px rgba(56, 189, 248, 0.65); }
+}
+
+/* Pro Shop Buyable Personal Card Frames (Metallic Chrome Upgrades!) */
+.hockey-card.frame-ice_shatter {
+  background: linear-gradient(135deg, #0284c7 0%, #ffffff 22%, #38bdf8 50%, #e0f2fe 78%, #075985 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 24px rgba(56, 189, 248, 0.78) !important;
+}
+.hockey-card.frame-neon_teal {
+  background: linear-gradient(135deg, #042f2e 0%, #5eead4 24%, #0d9488 50%, #99f6e4 76%, #042f2e 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 26px rgba(45, 212, 191, 0.85) !important;
+}
+.hockey-card.frame-playoff_flame {
+  background: linear-gradient(135deg, #7f1d1d 0%, #fde047 22%, #f97316 50%, #fef08a 76%, #991b1b 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 28px rgba(249, 115, 22, 0.88) !important;
+}
+.hockey-card.frame-diamond_prism {
+  background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 18%, #67e8f9 42%, #e879f9 64%, #fde047 84%, #ffffff 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 30px rgba(125, 211, 252, 0.92), 0 0 54px rgba(192, 132, 252, 0.62) !important;
+}
+
+/* ---------- Inner Card Face (Crisp Inner Rim + Arena Glass & Ice Depth) ---------- */
+.hc-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 95% 58% at 50% 28%, rgba(255, 255, 255, 0.24) 0%, rgba(186, 230, 253, 0.08) 44%, transparent 72%),
+    linear-gradient(180deg, var(--c1, #0f2942) 0%, #101e2e 54%, var(--c2, #09131e) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  isolation: isolate;
+}
+
+/* Subtle painted arena boards + rink glass sheen behind player portrait */
+.hc-arena-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 22% 14%, rgba(255, 255, 255, 0.22) 0%, transparent 26%),
+    radial-gradient(circle at 78% 12%, rgba(255, 255, 255, 0.18) 0%, transparent 24%),
+    linear-gradient(
+      180deg,
+      rgba(6, 13, 22, 0.42) 0%,
+      rgba(15, 23, 42, 0.12) 34%,
+      rgba(226, 232, 240, 0.20) 53%,
+      rgba(241, 245, 249, 0.30) 57%,
+      rgba(220, 38, 38, 0.22) 60%,
+      rgba(15, 23, 42, 0.72) 68%,
+      rgba(4, 10, 18, 0.92) 100%
+    );
+}
+
+/* ---------- True Multi-Layer Foil, Cracked Ice & Specular Glare ---------- */
+.foil-prism,
+.foil-cracked,
+.foil-glare,
+.foil-sparkle {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+/* 1. Prismatic Rainbow Diffraction (color-dodge, NO crude side-to-side bar!) */
+.foil-prism {
+  z-index: 6;
+  opacity: 0;
+  mix-blend-mode: color-dodge;
+  background-image: repeating-linear-gradient(
+    118deg,
+    rgba(255, 0, 128, 0.55) 0%,
+    rgba(255, 196, 0, 0.52) 11%,
+    rgba(34, 211, 238, 0.55) 22%,
+    rgba(139, 92, 246, 0.55) 33%,
+    rgba(255, 0, 128, 0.55) 44%
+  );
+  background-size: 260% 260%;
+  background-position: var(--bg-x, 50%) var(--bg-y, 50%);
+}
+.rarity-holo .foil-prism {
+  opacity: 0.42;
+  animation: prismDrift 9s ease-in-out infinite alternate;
+}
+.rarity-mythic .foil-prism {
+  opacity: 0.62;
+  animation: prismDrift 6.5s ease-in-out infinite alternate;
+}
+.rarity-gold .foil-prism {
+  opacity: 0.26;
+  background-image: linear-gradient(
+    125deg,
+    transparent 18%,
+    rgba(254, 240, 138, 0.58) 42%,
+    rgba(245, 158, 11, 0.45) 54%,
+    transparent 76%
+  );
+  animation: prismDrift 8s ease-in-out infinite alternate;
+}
+.rarity-coach .foil-prism {
+  opacity: 0.30;
+  background-image: linear-gradient(
+    125deg,
+    transparent 16%,
+    rgba(94, 234, 212, 0.55) 40%,
+    rgba(253, 224, 71, 0.48) 56%,
+    transparent 78%
+  );
+  animation: prismDrift 8.5s ease-in-out infinite alternate;
+}
+.rarity-achievement .foil-prism {
+  opacity: 0.36;
+  background-image: linear-gradient(
+    125deg,
+    transparent 15%,
+    rgba(196, 181, 253, 0.58) 40%,
+    rgba(253, 224, 71, 0.55) 56%,
+    transparent 80%
+  );
+  animation: prismDrift 7.5s ease-in-out infinite alternate;
+}
+.rarity-diamond .foil-prism {
+  opacity: 0.44;
+  background-image: repeating-linear-gradient(
+    128deg,
+    rgba(56, 189, 248, 0.52) 0%,
+    rgba(255, 255, 255, 0.68) 14%,
+    rgba(94, 234, 212, 0.48) 28%,
+    rgba(125, 211, 252, 0.52) 42%
+  );
+  animation: prismDrift 7s ease-in-out infinite alternate;
+}
+
+/* Pause idle animation while actively tilting with finger/mouse so --bg-x/--bg-y responds 1:1 */
+.hockey-card.is-tilting .foil-prism {
+  animation: none !important;
+  opacity: 0.72;
+}
+
+@keyframes prismDrift {
+  0%   { background-position: 18% 22%; }
+  50%  { background-position: 82% 72%; }
+  100% { background-position: 32% 84%; }
+}
+
+/* 2. Faceted Cracked Ice Overlay (Diamond Chase + Ice Shatter / Diamond Prism Frames) */
+.foil-cracked {
+  z-index: 5;
+  opacity: 0;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.34' stroke-width='0.9'%3E%3Cpolygon points='0,0 44,12 18,48' fill='%23ffffff' fill-opacity='0.14'/%3E%3Cpolygon points='44,12 88,0 72,44' fill='%237dd3fc' fill-opacity='0.16'/%3E%3Cpolygon points='88,0 120,0 120,38 72,44' fill='%23ffffff' fill-opacity='0.09'/%3E%3Cpolygon points='0,0 18,48 0,82' fill='%23bae6fd' fill-opacity='0.13'/%3E%3Cpolygon points='18,48 72,44 48,86' fill='%23ffffff' fill-opacity='0.18'/%3E%3Cpolygon points='72,44 120,38 96,84' fill='%2338bdf8' fill-opacity='0.15'/%3E%3Cpolygon points='0,82 48,86 24,120 0,120' fill='%23ffffff' fill-opacity='0.11'/%3E%3Cpolygon points='48,86 96,84 78,120 24,120' fill='%23e0f2fe' fill-opacity='0.16'/%3E%3Cpolygon points='96,84 120,38 120,120 78,120' fill='%237dd3fc' fill-opacity='0.12'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px 96px;
+}
+.rarity-diamond .foil-cracked,
+.frame-ice_shatter .foil-cracked,
+.frame-diamond_prism .foil-cracked {
+  opacity: 0.85;
+}
+.rarity-silver .foil-cracked {
+  opacity: 0.20;
+}
+
+/* 3. Angle-Reactive Specular Spotlight Glare */
+.foil-glare {
+  z-index: 7;
+  mix-blend-mode: overlay;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 24%),
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.16) 28%,
+    rgba(0, 0, 0, 0.22) 76%
+  );
+  opacity: 0.55;
+}
+.hockey-card.is-tilting .foil-glare {
+  opacity: 0.92;
+}
+
+/* 4. Fine Starburst / Sparkle Accents for Top Chase Tiers */
+.foil-sparkle {
+  z-index: 8;
+  opacity: 0;
+  background-image:
+    radial-gradient(circle at 22% 24%, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0) 2.2px),
+    radial-gradient(circle at 76% 32%, rgba(254, 240, 138, 0.95) 0, rgba(254, 240, 138, 0) 2.4px),
+    radial-gradient(circle at 32% 52%, rgba(186, 230, 253, 0.9) 0, rgba(186, 230, 253, 0) 2px),
+    radial-gradient(circle at 84% 18%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0) 1.8px),
+    radial-gradient(circle at 14% 44%, rgba(254, 249, 195, 0.85) 0, rgba(254, 249, 195, 0) 1.8px);
+}
+.rarity-mythic .foil-sparkle,
+.rarity-diamond .foil-sparkle,
+.frame-diamond_prism .foil-sparkle {
+  opacity: 0.88;
+  animation: sparkleTwinkle 3.4s ease-in-out infinite alternate;
+}
+@keyframes sparkleTwinkle {
+  0% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+  100% { opacity: 0.55; }
+}
+
+/* ---------- Die-Cut Shield OVR Badge ---------- */
+.ovr-shield {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
+  background: linear-gradient(180deg, #1e293b 0%, #09131e 100%);
+  color: #f8fafc;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.72));
+}
+.ovr-shield-wrap {
+  padding: 1.5px;
+  clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
+  background: linear-gradient(180deg, #e2e8f0 0%, #64748b 100%);
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
+  flex-shrink: 0;
+}
+.rarity-gold .ovr-shield-wrap,
+.rarity-mythic .ovr-shield-wrap,
+.rarity-coach .ovr-shield-wrap,
+.rarity-achievement .ovr-shield-wrap {
+  background: linear-gradient(180deg, #fef9c3 0%, #f59e0b 65%, #78350f 100%);
+}
+.rarity-diamond .ovr-shield-wrap {
+  background: linear-gradient(180deg, #ffffff 0%, #38bdf8 65%, #0369a1 100%);
+}
+.rarity-gold .ovr-shield .num,
+.rarity-mythic .ovr-shield .num,
+.rarity-coach .ovr-shield .num,
+.rarity-achievement .ovr-shield .num { color: #fde047; }
+.rarity-diamond .ovr-shield .num { color: #bae6fd; }
+.rarity-holo .ovr-shield .num { color: #f8fafc; }
+
+/* ---------- Official NHL Team Crest Stack (Top Left) ---------- */
+.team-crest-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  background: rgba(6, 13, 22, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 5px;
+  padding: 2px 4px 3px;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.team-crest-code {
+  font-family: var(--font-card);
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  color: #ffffff;
+  line-height: 1;
+}
+.team-crest-img {
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+}
+.team-crest-img.orl-crest {
+  background: #ffffff;
+  border-radius: 50%;
+  padding: 1.5px;
+}
+
+/* ---------- HERO CARD (Pack Reveal & Full Inspector) ---------- */
+.hero-card {
+  width: 288px;
+  max-width: 86vw;
+  padding: 5px;
+  border-radius: 12px;
+  margin: 0 auto;
+}
+.hero-card .hc-inner {
+  border-radius: 8px;
+  padding: 0;
+}
+.hero-card .hc-stage {
+  position: relative;
+  z-index: 2;
+  padding: 10px 10px 0;
+  min-height: 204px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hero-card .hc-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+  z-index: 4;
+}
+.hero-card .team-crest-box {
+  padding: 3px 7px 4px;
+  min-width: 48px;
+}
+.hero-card .team-crest-code { font-size: 13px; }
+.hero-card .team-crest-img { width: 28px; height: 28px; }
+
+.hero-card .hc-top-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+.hero-card .hc-rarity {
+  font-family: var(--font-card);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 10px;
+  border-radius: 4px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.hero-card .ovr-shield {
+  width: 52px;
+  height: 58px;
+  padding-bottom: 6px;
+}
+.hero-card .ovr-shield .num {
+  font-family: var(--font-card);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 0.9;
+}
+.hero-card .ovr-shield .lbl {
+  font-family: var(--font-card);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+
+.hero-card .hc-portrait-wrap {
+  position: relative;
+  z-index: 3;
+  height: 152px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin: -14px 0 -4px;
+}
+.hero-card .hc-portrait {
+  position: relative;
+  z-index: 3;
+  width: 158px;
+  height: 158px;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.72));
+}
+.hero-card .hc-portrait.selfie-circle {
+  width: 132px;
+  height: 132px;
+  margin-bottom: 10px;
+  border: 3.5px solid #fde047 !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+}
+.selfie-corner-crest {
+  position: absolute;
+  right: calc(50% - 68px);
+  bottom: 10px;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 2px;
+  border: 2px solid #14b8a6;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.65);
+  object-fit: contain;
+}
+
+/* Crisp Full-Width Metallic Nameplate (Replaces Floating Bubble Box) */
+.hero-card .hc-plate {
+  position: relative;
+  z-index: 4;
+  background: linear-gradient(180deg, rgba(8, 17, 29, 0.94) 0%, rgba(4, 9, 16, 0.98) 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.34);
+  padding: 8px 11px 9px;
+}
+.rarity-gold .hc-plate,
+.rarity-mythic .hc-plate { border-top-color: #fbbf24; }
+.rarity-diamond .hc-plate { border-top-color: #7dd3fc; }
+.rarity-coach .hc-plate { border-top-color: #14b8a6; }
+.rarity-achievement .hc-plate { border-top-color: #a78bfa; }
+
+.hero-card .hc-name-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+.hero-card .hc-name {
+  font-family: var(--font-card);
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  line-height: 1.02;
+  color: #ffffff;
+}
+.hero-card .hc-num {
+  font-family: var(--font-card);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+}
+.hero-card .hc-submeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 3px;
+}
+.hero-card .hc-trait {
+  margin-top: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.hero-card .hc-pos-pill {
+  font-family: var(--font-card);
+  font-size: 12px;
+  font-weight: 800;
+  color: #cbd5e1;
+  letter-spacing: 0.6px;
+}
+.hero-card .hc-highlight {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 10px;
+  color: #94a3b8;
+  margin: 5px 0 7px;
+  line-height: 1.25;
+}
+.hero-card .stat-row {
+  font-family: var(--font-card);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.hero-card .stat-bar {
+  height: 4px;
+  border-radius: 2px;
+}
+.hero-card .hc-footer {
+  margin-top: 7px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  font-family: var(--font-card);
+  font-size: 11px;
+  letter-spacing: 0.9px;
+  color: rgba(203, 213, 225, 0.78);
+}
+
+/* ---------- MINI BINDER CARD (Matches Upper Deck Chrome Mockup!) ---------- */
+.mini-card {
+  padding: 3px;
+  border-radius: 9px;
+  aspect-ratio: 2.5 / 3.45;
+}
+.mini-card .hc-inner {
+  border-radius: 6px;
+}
+.mini-card .mini-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+.mini-card .mini-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 4px 4px 0;
+}
+.mini-card .team-crest-box {
+  padding: 2px 3.5px 2.5px;
+  min-width: 26px;
+  border-radius: 4px;
+}
+.mini-card .team-crest-code { font-size: 10px; }
+.mini-card .team-crest-img { width: 17px; height: 17px; }
+
+.mini-card .ovr-shield {
+  width: 29px;
+  height: 33px;
+  padding-bottom: 4px;
+}
+.mini-card .ovr-shield .num {
+  font-family: var(--font-card);
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 0.9;
+}
+.mini-card .ovr-shield .lbl {
+  font-family: var(--font-card);
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  opacity: 0.85;
+}
+
+.mini-card .mini-img-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  top: 14px;
+  height: auto;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 2;
+}
+.mini-card .mini-img {
+  width: 88%;
+  height: 88%;
+  max-width: 92px;
+  max-height: 92px;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.72));
+}
+.mini-card .mini-img.selfie-circle {
+  width: 68px;
+  height: 68px;
+  margin-bottom: 7px;
+  border: 2.5px solid #fde047 !important;
+}
+
+.mini-card .mini-plate {
+  position: relative;
+  z-index: 4;
+  background: linear-gradient(180deg, rgba(10, 22, 38, 0.95) 0%, rgba(5, 11, 20, 0.99) 100%);
+  border-top: 2px solid rgba(255, 255, 255, 0.34);
+  padding: 4px 4px 5px;
+  text-align: center;
+}
+.rarity-gold .mini-plate,
+.rarity-mythic .mini-plate { border-top-color: #fbbf24; }
+.rarity-diamond .mini-plate { border-top-color: #7dd3fc; }
+.rarity-coach .mini-plate { border-top-color: #14b8a6; }
+.rarity-achievement .mini-plate { border-top-color: #a78bfa; }
+
+.mini-card .mini-name {
+  font-family: var(--font-card);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.25px;
+  line-height: 1.05;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-card .mini-sub {
+  font-family: var(--font-card);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #cbd5e1;
+  line-height: 1.1;
+  margin-top: 1px;
+}
+
+/* Locked Cards in Binder (Clean Dark Metallic Card Back Look) */
+.mini-card.locked {
+  background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #0f172a 100%);
+  opacity: 0.62;
+  filter: none;
+}
+.mini-card.locked .hc-inner {
+  background: linear-gradient(160deg, #0c1724 0%, #060d14 100%);
+}
+.mini-card.locked.locked-diamond {
+  background: linear-gradient(135deg, #0369a1, #7dd3fc, #082f49);
+  opacity: 0.85;
+}
+.mini-card.locked.locked-mythic {
+  background: linear-gradient(135deg, #78350f, #fde047, #581c87);
+  opacity: 0.85;
+}
+.mini-card.locked.locked-coach {
+  background: linear-gradient(135deg, #065f46, #5eead4, #0f172a);
+  opacity: 0.82;
+}
+.mini-card.locked.locked-achievement {
+  background: linear-gradient(135deg, #4c1d95, #c4b5fd, #0f172a);
+  opacity: 0.82;
+}
+.mini-card.locked .mini-img-wrap {
+  align-items: center;
+  bottom: 0;
+  top: 22px;
+}
+
+/* Duplicate Stack Edges Match Crisp 9px Corners */
+.dupe-edge {
+  border-radius: 9px;
+}
+.qty-pill {
+  top: -7px;
+  left: -5px;
+  font-family: var(--font-card);
+  font-size: 11.5px;
+  padding: 1px 6px;
+}
+.trade-chip-mini {
+  bottom: -7px;
+  font-family: var(--font-card);
+  font-size: 9.5px;
+  letter-spacing: 0.7px;
+  padding: 1px 7px;
+}
+
+/* ---------- STARTING 6 BROADCAST CHROME CARDS ---------- */
+.lineup-slot-v3 {
+  min-height: 146px;
+  border-radius: 9px;
+}
+.lineup-slot-empty {
+  height: 146px;
+  border-radius: 9px;
+}
+.lineup-slot-card {
+  height: 146px;
+  padding: 3px;
+  border-radius: 9px;
+}
+.lineup-slot-card .mini-top {
+  padding: 4px 4px 0;
+}
+.lineup-slot-card .ovr-shield {
+  width: 28px;
+  height: 31px;
+  padding-bottom: 3px;
+}
+.lineup-slot-card .ovr-shield .num { font-size: 15.5px; }
+.lineup-slot-card .ovr-shield .lbl { font-size: 6px; }
+.lineup-slot-card .mini-img {
+  max-width: 82px;
+  max-height: 82px;
+}
+.lineup-slot-card .mini-name { font-size: 12.5px; }
+.lineup-slot-card .mini-sub { font-size: 9.5px; }
+.slot-badge-pos {
+  font-family: var(--font-card);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* Ensure Deck Area Fits Full Chrome Hero Card Cleanly */
+.deck-area {
+  height: 454px;
+}
