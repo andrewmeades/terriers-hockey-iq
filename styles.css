@@ -3138,21 +3138,29 @@ html, body {
   -webkit-backdrop-filter: none !important;
 }
 
-/* 2. Binder Grid + Off-Screen Culling (with built-in padding so x4 pills,
-      TRADE chips & fanned duplicate card edges NEVER clip under paint containment!) */
+/* 2. Binder Grid + Off-Screen Culling (v4.4 Fix: lock 3 equal columns via minmax(0, 1fr)
+      and constrain ONLY vertical intrinsic height so columns never stretch past viewport!) */
 .binder-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
   gap: 2px 0;
   padding-top: 2px;
 }
 .binder-cell {
   position: relative;
+  width: 100%;
+  min-width: 0;
   padding: 8px 5px 10px 5px;
   cursor: pointer;
   content-visibility: auto;
-  contain-intrinsic-size: auto 168px;
+  contain-intrinsic-height: auto 162px;
+  contain-intrinsic-block-size: auto 162px;
   overflow-clip-margin: 12px;
+}
+.binder-cell .dupe-stack-wrap,
+.binder-cell .mini-card {
+  width: 100%;
 }
 
 /* 3. Strip Heavy GPU Effects from .mini-card Thumbnails (160x savings!) */
