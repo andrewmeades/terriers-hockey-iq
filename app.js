@@ -1,12 +1,14 @@
 // =========================================================
-// ORILLIA TERRIERS U11 SELECT — MAIN APPLICATION ENGINE V3
-// 128 NHL Cards + 4 Mythic Chase + Broadcast Starting 6 +
-// Visual Duplicate Stacks + Offline Trading + Coach Clipboard
+// ORILLIA TERRIERS U11 SELECT — MAIN APPLICATION ENGINE V4
+// Series 2 (160 Cards) • Diamond Chase • Coach Exclusives •
+// Skill Achievements • On-Device Selfie Card + Share Placard •
+// Custom Card Frames & Rink Themes (Pro Shop Puck Sinks)
 // =========================================================
 (function () {
   const STORAGE_KEY = "terriers_u11_state_v2_128";
+  const SELFIE_STORAGE_KEY = "terriers_u11_selfie_local";
   const TOTAL_CARDS = window.NHL_CARDS.length;
-  const MYTHIC_TOTAL = window.NHL_CARDS.filter((c) => c.rarity === "mythic").length;
+  const CHASE_TOTAL = window.NHL_CARDS.filter((c) => c.rarity === "diamond" || c.rarity === "mythic").length;
 
   // Authorized Select Coaching Staff (case-insensitive Name PINs for 5-tap logo Clipboard)
   const COACH_ROSTER = {
@@ -18,7 +20,8 @@
   };
   const COACH_BY_CHAR = { A: "Coach Andrew", T: "Coach Tim", M: "Coach Matt", P: "Coach Pat", D: "Coach Dave" };
 
-  const PACK_CODE_MAP = ["ice", "gold", "leafs", "newcard", "holo", "mythic", "goalie", "defense", "forward"];
+  // Keep indices 0..8 identical to v3 for 100% code compatibility; index 9 = Diamond Chase!
+  const PACK_CODE_MAP = ["ice", "gold", "leafs", "newcard", "holo", "mythic", "goalie", "defense", "forward", "diamond"];
   const PUCK_TIER_MAP = [0, 25, 50, 100, 150, 250];
 
   const COACH_CODES = {
@@ -27,20 +30,38 @@
     HOUSE:      { pack: "gold",    pucks: 25,  msg: "Protect The House! Gold Pack + 25 Pucks!" },
     BOXPLUS1:   { pack: "ice",     pucks: 75,  msg: "Box + 1 Pro! Ice Pack + 75 Pucks!" },
     STOLARZ41:  { pack: "leafs",   pucks: 41,  msg: "Stolarz #41 Special! Leafs Fan Pack + 41 Pucks!" },
-    BREAKOUT:   { pack: "newcard", pucks: 25,  msg: "Clean Breakout! Guaranteed NEW Card Pack + 25 Pucks!" },
+    BREAKOUT:   { pack: "newcard", pucks: 25,  msg: "Clean Breakout! Guaranteed NEW Pack + 25 Pucks!" },
     FINN83:     { pack: "gold",    pucks: 83,  msg: "Finn #83 Crease Lock! Gold All-Star Pack + 83 Pucks!" },
     MYTHICHUNT: { pack: "mythic",  pucks: 50,  msg: "🔥 Mythic Chase Pack + 50 Pucks! Good luck!" },
+    SERIES2:    { pack: "diamond", pucks: 50,  msg: "💎 Series 2 Launch! Diamond Chase Pack + 50 Pucks!" },
     WINNING:    { pack: null,      pucks: 150, msg: "Big W Bonus! +150 Terrier Pucks!" }
   };
 
   const SHOP_PACKS = [
-    { id: "mythic",  name: "🔥 Mythic Chase Vault Pack", price: 225, desc: "Boosted 18% chance at a 99 OVR Mythic Chase Card + Guaranteed Gold or higher!", btn: "btn-mythic", wide: true },
-    { id: "newcard", name: "✨ Guaranteed NEW Pack",      price: 150, desc: "Guarantees at least 1 card you don't own yet!", btn: "btn-holo" },
-    { id: "leafs",   name: "🍁 Maple Leafs Fan Pack",     price: 120, desc: "All 3 cards are 2026-27 Toronto Maple Leafs!", btn: "btn-teal" },
-    { id: "gold",    name: "🏆 All-Star Gold Pack",       price: 100, desc: "High odds for Gold, Holo & a shot at Mythic!", btn: "btn-gold" },
-    { id: "goalie",  name: "🥅 Goalie Vault Pack",        price: 90,  desc: "All 3 cards are NHL Goalies (27 in the set)!", btn: "btn-teal" },
-    { id: "defense", name: "🛡️ Defensemen Pack",         price: 90,  desc: "All 3 cards are shutdown & offensive D-men!", btn: "btn-teal" },
-    { id: "forward", name: "🚀 Forwards Pack",            price: 90,  desc: "All 3 cards are elite Centers & Wingers!", btn: "btn-teal" }
+    { id: "diamond", name: "💎 Series 2 Diamond Chase Pack", price: 500, desc: "5.5% shot at a 💎 Diamond Chase (Zamboni, Ref, Mask, Tape Ball), 12% Mythic, 28% Holo + Series 2 boost!", btn: "btn-diamond", specialCls: "diamond-shop" },
+    { id: "mythic",  name: "🔥 Mythic Chase Vault Pack",     price: 350, desc: "14% chance at a 99 OVR Mythic Chase + 2.5% Diamond + Guaranteed Gold or higher!", btn: "btn-mythic", specialCls: "mythic-shop" },
+    { id: "newcard", name: "✨ Guaranteed NEW (Base–Gold)",   price: 300, desc: "Guarantees 1 missing Base/Silver/Gold card! (Holo, Mythic & Diamond must be pulled or traded!)", btn: "btn-holo" },
+    { id: "leafs",   name: "🍁 Maple Leafs Fan Pack",         price: 150, desc: "All 3 cards are 2026-27 Toronto Maple Leafs (20 in set)!", btn: "btn-teal" },
+    { id: "gold",    name: "🏆 All-Star Gold Pack",           price: 140, desc: "Strong odds for Gold & Holo + rare shot at Mythic/Diamond!", btn: "btn-gold" },
+    { id: "goalie",  name: "🥅 Goalie Vault Pack",            price: 110, desc: "All 3 cards are NHL Goalies (31 in the set)!", btn: "btn-teal" },
+    { id: "defense", name: "🛡️ Defensemen Pack",             price: 110, desc: "All 3 cards are shutdown & offensive D-men!", btn: "btn-teal" },
+    { id: "forward", name: "🚀 Forwards Pack",                price: 110, desc: "All 3 cards are elite Centers & Wingers!", btn: "btn-teal" }
+  ];
+
+  const CARD_FRAMES = [
+    { id: "default",       name: "Terriers Classic",  price: 0,    desc: "Clean Orillia Terriers teal border.", swatch: "linear-gradient(135deg,#0f766e,#09131e)", border: "#14b8a6" },
+    { id: "ice_shatter",   name: "❄️ Ice Shatter",    price: 400,  desc: "Frosted crystalline cyan shimmer on your selfie card!", swatch: "linear-gradient(135deg,#bae6fd,#0284c7,#0f172a)", border: "#bae6fd" },
+    { id: "neon_teal",     name: "⚡ Neon Arena",     price: 750,  desc: "Electric glowing Orillia Terriers teal arena border!", swatch: "linear-gradient(135deg,#2dd4bf,#0d9488,#042f2e)", border: "#2dd4bf" },
+    { id: "playoff_flame", name: "🔥 Playoff Flame",  price: 1500, desc: "Blazing orange & crimson championship aura!", swatch: "linear-gradient(135deg,#fde047,#f97316,#991b1b)", border: "#fb923c" },
+    { id: "diamond_prism", name: "💎 Diamond Prism",  price: 3500, desc: "Ultra-flex sparkling diamond-cut border for true grinders!", swatch: "linear-gradient(135deg,#ffffff,#38bdf8,#a855f7)", border: "#ffffff" }
+  ];
+
+  const RINK_THEMES = [
+    { id: "classic",      name: "Arena Ice",            price: 0,    desc: "Classic Orillia Terriers home rink.", swatch: "linear-gradient(135deg,#1a3b52,#07131e)", bgTop: "#123447", bgMid: "#091622", bgBot: "#040a10", accent: "#14b8a6" },
+    { id: "pond",         name: "🌲 Outdoor Pond",      price: 600,  desc: "Crisp winter blue outdoor pond hockey ice!", swatch: "linear-gradient(135deg,#38bdf8,#0c4a6e,#082f49)", bgTop: "#38bdf8", bgMid: "#0c4a6e", bgBot: "#082f49", accent: "#bae6fd" },
+    { id: "whiteout",     name: "❄️ Playoff Whiteout",  price: 1200, desc: "Bright playoff spotlight whiteout arena!", swatch: "linear-gradient(135deg,#e2e8f0,#94a3b8,#334155)", bgTop: "#cbd5e1", bgMid: "#64748b", bgBot: "#1e293b", accent: "#ffffff" },
+    { id: "midnight",     name: "🌌 Midnight Neon",     price: 2500, desc: "Obsidian dark ice with electric magenta & teal!", swatch: "linear-gradient(135deg,#4c1d95,#090612,#be185d)", bgTop: "#312e81", bgMid: "#090612", bgBot: "#02040a", accent: "#f472b6" },
+    { id: "championship", name: "🏆 Championship Gold", price: 5000, desc: "Prestige black-and-gold championship ice!", swatch: "linear-gradient(135deg,#b45309,#1c1206,#fde047)", bgTop: "#78350f", bgMid: "#1c1206", bgBot: "#090704", accent: "#fde047" }
   ];
 
   // ---------- Default State ----------
@@ -55,11 +76,18 @@
       shiftsCompleted: 0,
       totalCorrect: 0,
       totalAnswered: 0,
+      perfectStreak: 0,
+      setPlayPerfect: false,
       cards: {},         // { cardId: count }
       mastered: {},      // { defense: true, ... }
       redeemedCodes: {}, // { CODE: true }
       claimedTrades: {}, // { TRD_NORMALIZED: true }
       sentTrades: [],    // [{ code, cardName, cardId, ts }]
+      achievements: {},  // { trade1: true, setplay5: true, ... }
+      unlockedFrames: ["default"],
+      activeFrame: "default",
+      unlockedThemes: ["classic"],
+      activeTheme: "classic",
       lineup: { LW: null, C: null, RW: null, LD: null, RD: null, G: null },
       voiceOn: true,
       sfxOn: true,
@@ -69,9 +97,31 @@
   }
 
   let state = defaultState();
+  let localSelfieDataUrl = null;
+  let pendingAchievementsQueue = [];
   window.AppState = state;
 
+  function loadSelfie() {
+    try {
+      const s = localStorage.getItem(SELFIE_STORAGE_KEY);
+      localSelfieDataUrl = (s && s.startsWith("data:image/")) ? s : null;
+    } catch (_) {
+      localSelfieDataUrl = null;
+    }
+  }
+
+  function saveSelfie(dataUrl) {
+    localSelfieDataUrl = dataUrl || null;
+    try {
+      if (localSelfieDataUrl) localStorage.setItem(SELFIE_STORAGE_KEY, localSelfieDataUrl);
+      else localStorage.removeItem(SELFIE_STORAGE_KEY);
+    } catch (_) {
+      showToast("Storage full—couldn't save selfie locally.");
+    }
+  }
+
   function loadState() {
+    loadSelfie();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -81,7 +131,12 @@
         state.mastered = state.mastered || {};
         state.redeemedCodes = state.redeemedCodes || {};
         state.claimedTrades = state.claimedTrades || {};
+        state.achievements = state.achievements || {};
         state.sentTrades = Array.isArray(state.sentTrades) ? state.sentTrades : [];
+        state.unlockedFrames = Array.isArray(state.unlockedFrames) ? state.unlockedFrames : ["default"];
+        if (!state.unlockedFrames.includes("default")) state.unlockedFrames.unshift("default");
+        state.unlockedThemes = Array.isArray(state.unlockedThemes) ? state.unlockedThemes : ["classic"];
+        if (!state.unlockedThemes.includes("classic")) state.unlockedThemes.unshift("classic");
         state.lineup = Object.assign({ LW: null, C: null, RW: null, LD: null, RD: null, G: null }, state.lineup || {});
       }
     } catch (_) {}
@@ -106,7 +161,7 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2900);
   }
 
   function copyOrPrompt(text, successMsg) {
@@ -127,12 +182,16 @@
     }
   }
 
+  function isPackDroppable(card) {
+    return card && card.pool !== "coach" && card.pool !== "achievement";
+  }
+
   function uniqueCardCount() {
     return Object.keys(state.cards).filter((k) => state.cards[k] > 0 && getCardById(Number(k))).length;
   }
 
-  function mythicOwnedCount() {
-    return window.NHL_CARDS.filter((c) => c.rarity === "mythic" && state.cards[c.id] > 0).length;
+  function chaseOwnedCount() {
+    return window.NHL_CARDS.filter((c) => (c.rarity === "diamond" || c.rarity === "mythic") && state.cards[c.id] > 0).length;
   }
 
   function masteredCount() {
@@ -174,6 +233,9 @@
     return {
       id: "MY_CARD",
       isPersonal: true,
+      hasSelfie: !!localSelfieDataUrl,
+      img: localSelfieDataUrl || "logo.png",
+      frame: state.activeFrame || "default",
       name: state.name || "Terrier",
       team: "ORL",
       pos: state.pos || "G",
@@ -190,6 +252,52 @@
     };
   }
 
+  // ---------- Skill-Locked Achievement Engine (#134-#138) ----------
+  function evaluateAchievements(triggerPopup = true) {
+    const checks = [
+      { key: "trade1",   cardId: 134, met: (state.sentTrades.length > 0 || Object.keys(state.claimedTrades).length > 0) },
+      { key: "setplay5", cardId: 135, met: !!state.setPlayPerfect },
+      { key: "streak3",  cardId: 136, met: (state.perfectStreak || 0) >= 3 },
+      { key: "master5",  cardId: 137, met: masteredCount() >= 5 },
+      { key: "shifts20", cardId: 138, met: (state.shiftsCompleted || 0) >= 20 }
+    ];
+
+    const newlyUnlocked = [];
+    checks.forEach((chk) => {
+      if (chk.met && !state.achievements[chk.key]) {
+        state.achievements[chk.key] = true;
+        const card = getCardById(chk.cardId);
+        if (card) {
+          if (!state.cards[card.id]) {
+            state.cards[card.id] = 1;
+            state.cardsSinceBackup++;
+            state.needsBackupNudge = true;
+          }
+          newlyUnlocked.push(card);
+        }
+      }
+    });
+
+    if (newlyUnlocked.length > 0) {
+      saveState();
+      refreshHeader();
+      if (triggerPopup) {
+        newlyUnlocked.forEach((c) => pendingAchievementsQueue.push(c));
+        flushAchievementQueue();
+      } else {
+        showToast(`🏆 Unlocked ${newlyUnlocked.length} Series 2 Achievement Card${newlyUnlocked.length > 1 ? "s" : ""}! Check your Binder!`);
+      }
+    }
+  }
+
+  function flushAchievementQueue() {
+    if (activePack || $("packOverlay").classList.contains("open")) return;
+    if (pendingAchievementsQueue.length === 0) return;
+    const card = pendingAchievementsQueue.shift();
+    // Card is already added to state.cards by evaluateAchievements, so show reveal without double-granting!
+    openAlreadyOwnedSpecialReveal(card, "🏆 ACHIEVEMENT UNLOCKED!", "ACHIEVEMENT", "pack-holo");
+  }
+
   // ---------- Offline Signed Code Engine (TRD-... Trades & OTR-... Coach Rewards) ----------
   const NONCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -201,7 +309,6 @@
     return out;
   }
 
-  // Deterministic salted FNV-1a 32-bit signature (3 base36 chars = 46,656 combinations)
   function computeSig3(payload) {
     const str = "ORILLIA-TERRIERS-U11-26:" + payload;
     let h = 0x811c9dc5;
@@ -285,10 +392,10 @@
     return null;
   }
 
-  // ---------- 3-Layer Save Shield (Compact OT2- Locker Key) ----------
+  // ---------- 3-Layer Save Shield (Compact OT2- Locker Key — Selfie Excluded!) ----------
   function encodeLockerKey() {
     const payload = {
-      v: 4,
+      v: 5,
       n: state.name,
       j: state.num,
       p: state.pos,
@@ -298,10 +405,17 @@
       sh: state.shiftsCompleted,
       tc: state.totalCorrect,
       ta: state.totalAnswered,
+      ps: state.perfectStreak,
+      sp: state.setPlayPerfect ? 1 : 0,
       c: state.cards,
       m: Object.keys(state.mastered).filter((k) => state.mastered[k]),
       rc: Object.keys(state.redeemedCodes).filter((k) => state.redeemedCodes[k]),
       ct: Object.keys(state.claimedTrades).filter((k) => state.claimedTrades[k]),
+      ac: Object.keys(state.achievements).filter((k) => state.achievements[k]),
+      uf: state.unlockedFrames,
+      af: state.activeFrame,
+      ut: state.unlockedThemes,
+      at: state.activeTheme,
       l: state.lineup
     };
     const json = JSON.stringify(payload);
@@ -323,6 +437,8 @@
     state.shiftsCompleted = Number(d.sh) || 0;
     state.totalCorrect = Number(d.tc) || 0;
     state.totalAnswered = Number(d.ta) || 0;
+    state.perfectStreak = Number(d.ps) || 0;
+    state.setPlayPerfect = !!d.sp;
     state.cards = d.c || {};
     state.mastered = {};
     (d.m || []).forEach((k) => { state.mastered[k] = true; });
@@ -330,29 +446,55 @@
     (d.rc || []).forEach((k) => { state.redeemedCodes[k] = true; });
     state.claimedTrades = {};
     (d.ct || []).forEach((k) => { state.claimedTrades[k] = true; });
+    state.achievements = {};
+    (d.ac || []).forEach((k) => { state.achievements[k] = true; });
+    state.unlockedFrames = Array.isArray(d.uf) ? d.uf : ["default"];
+    if (!state.unlockedFrames.includes("default")) state.unlockedFrames.unshift("default");
+    state.activeFrame = d.af || "default";
+    state.unlockedThemes = Array.isArray(d.ut) ? d.ut : ["classic"];
+    if (!state.unlockedThemes.includes("classic")) state.unlockedThemes.unshift("classic");
+    state.activeTheme = d.at || "classic";
     state.lineup = Object.assign({ LW: null, C: null, RW: null, LD: null, RD: null, G: null }, d.l || {});
     sanitizeLineup();
     state.cardsSinceBackup = 0;
     state.needsBackupNudge = false;
   }
 
-  // ---------- Card HTML Renderers ----------
+  // ---------- Card HTML Renderers (Supports Local img/, Selfie, Diamond, Coach, Achievement & Frames!) ----------
+  function getCardBgStyle(card) {
+    if (card.rarity === "diamond") {
+      return `background: linear-gradient(155deg, #082f49 0%, ${card.c1} 45%, #04131f 74%, ${card.c2} 100%);`;
+    }
+    if (card.rarity === "mythic") {
+      return `background: linear-gradient(155deg, #1b0b2e 0%, ${card.c1} 45%, #090612 72%, ${card.c2} 100%);`;
+    }
+    return `background: linear-gradient(155deg, ${card.c1} 0%, #09131e 58%, ${card.c2} 100%);`;
+  }
+
   function renderHeroCardHTML(card) {
     const rMeta = window.RARITY_META[card.rarity] || window.RARITY_META.base;
-    const bgStyle = card.rarity === "mythic"
-      ? `background: linear-gradient(155deg, #1b0b2e 0%, ${card.c1} 45%, #090612 72%, ${card.c2} 100%);`
-      : `background: linear-gradient(155deg, ${card.c1} 0%, #09131e 58%, ${card.c2} 100%);`;
+    const bgStyle = getCardBgStyle(card);
+    const frameCls = (card.isPersonal && card.frame && card.frame !== "default") ? (" frame-" + card.frame) : "";
     const serial = card.isPersonal
       ? "TERRIER #00"
       : "#" + String(card.id).padStart(3, "0") + "/" + TOTAL_CARDS;
-    const portraitHTML = card.isPersonal
-      ? `<img src="logo.png" alt="Orillia Terriers" class="hc-portrait" style="background:#fff;border-radius:50%;padding:10px;border:3px solid #14b8a6;" />`
-      : `<img src="${window.getHeadshotUrl(card.nhlId)}" alt="${card.name}" class="hc-portrait"
+
+    let portraitHTML = "";
+    if (card.isPersonal) {
+      if (card.hasSelfie) {
+        portraitHTML = `<img src="${card.img}" alt="${card.name}" class="hc-portrait selfie-circle" />`;
+      } else {
+        portraitHTML = `<img src="logo.png" alt="Orillia Terriers" class="hc-portrait" style="background:#fff;border-radius:50%;padding:10px;border:3px solid #14b8a6;" />`;
+      }
+    } else {
+      const src = window.getCardImageUrl(card);
+      portraitHTML = `<img src="${src}" alt="${card.name}" class="hc-portrait"
            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
          <div class="hc-jersey-fallback" style="display:none;">
            <span class="jnum">#${card.num}</span>
            <span class="jteam">${card.team} • ${card.pos}</span>
          </div>`;
+    }
 
     const statEntries = Object.entries(card.stats || {}).map(([k, v]) => `
       <div class="stat-row">
@@ -362,7 +504,7 @@
     `).join("");
 
     return `
-      <div class="hockey-card hero-card rarity-${card.rarity}" style="${bgStyle}">
+      <div class="hockey-card hero-card rarity-${card.rarity}${frameCls}" style="${bgStyle}">
         <div class="card-stripes"></div>
         <div class="card-holo-sheen"></div>
         <div class="card-watermark">#${card.num}</div>
@@ -402,32 +544,51 @@
   }
 
   function renderMiniCardHTML(card, count, locked = false, showStackEdges = false) {
-    const isMythicLocked = locked && card.rarity === "mythic";
-    const bgStyle = locked
-      ? ""
-      : card.rarity === "mythic"
-        ? `background: linear-gradient(155deg, #1b0b2e 0%, ${card.c1} 45%, ${card.c2} 100%);`
-        : `background: linear-gradient(155deg, ${card.c1} 0%, #09131e 62%, ${card.c2} 100%);`;
-    const imgHTML = locked
-      ? `<div style="font-size:28px;opacity:${isMythicLocked ? 0.9 : 0.45};">${isMythicLocked ? "🔥" : "🔒"}</div>`
-      : card.isPersonal
-        ? `<img src="logo.png" alt="Terriers" class="mini-img" style="background:#fff;border-radius:50%;padding:5px;" />`
-        : `<img src="${window.getHeadshotUrl(card.nhlId)}" alt="${card.name}" class="mini-img"
-             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
-           <div class="hc-jersey-fallback" style="display:none;width:54px;height:54px;border-width:2px;">
-             <span style="font-size:16px;">#${card.num}</span>
-           </div>`;
+    const isSpecialLocked = locked && (card.rarity === "diamond" || card.rarity === "mythic" || card.rarity === "coach" || card.rarity === "achievement");
+    const lockedExtraCls = isSpecialLocked ? (" locked-" + card.rarity) : "";
+    const frameCls = (!locked && card.isPersonal && card.frame && card.frame !== "default") ? (" frame-" + card.frame) : "";
+    const bgStyle = locked ? "" : getCardBgStyle(card);
+
+    let imgHTML = "";
+    if (locked) {
+      const ico = card.rarity === "diamond" ? "💎"
+        : (card.rarity === "mythic" ? "🔥"
+        : (card.rarity === "coach" ? "📋"
+        : (card.rarity === "achievement" ? "🏆" : "🔒")));
+      imgHTML = `<div style="font-size:28px;opacity:${isSpecialLocked ? 0.92 : 0.45};">${ico}</div>`;
+    } else if (card.isPersonal) {
+      imgHTML = card.hasSelfie
+        ? `<img src="${card.img}" alt="${card.name}" class="mini-img selfie-circle" />`
+        : `<img src="logo.png" alt="Terriers" class="mini-img" style="background:#fff;border-radius:50%;padding:5px;" />`;
+    } else {
+      const src = window.getCardImageUrl(card);
+      imgHTML = `<img src="${src}" alt="${card.name}" class="mini-img"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+         <div class="hc-jersey-fallback" style="display:none;width:54px;height:54px;border-width:2px;">
+           <span style="font-size:16px;">#${card.num}</span>
+         </div>`;
+    }
+
+    const lockedTopLabel = card.rarity === "diamond" ? "DIAMOND"
+      : (card.rarity === "mythic" ? "MYTHIC"
+      : (card.rarity === "coach" ? "COACH"
+      : (card.rarity === "achievement" ? "TROPHY" : card.team)));
+
+    const lockedNameLabel = card.rarity === "diamond" ? "DIAMOND CHASE"
+      : (card.rarity === "mythic" ? "MYTHIC CHASE"
+      : (card.rarity === "coach" ? card.name
+      : (card.rarity === "achievement" ? card.name : "???")));
 
     const cardInner = `
-      <div class="hockey-card mini-card rarity-${locked ? "base" : card.rarity} ${locked ? "locked" : ""} ${isMythicLocked ? "locked-mythic" : ""}" style="${bgStyle}">
+      <div class="hockey-card mini-card rarity-${locked ? "base" : card.rarity}${frameCls} ${locked ? "locked" : ""}${lockedExtraCls}" style="${bgStyle}">
         <div class="card-stripes"></div>
         ${locked ? "" : `<div class="card-holo-sheen"></div>`}
         <div class="mini-top">
-          <span>${isMythicLocked ? "MYTHIC" : card.team}</span>
+          <span>${locked ? lockedTopLabel : card.team}</span>
           <span style="color:var(--gold-bright);">${locked ? "??" : card.ovr}</span>
         </div>
         <div class="mini-img-wrap">${imgHTML}</div>
-        <div class="mini-name">${locked ? (isMythicLocked ? "MYTHIC CHASE" : "???") : card.name}</div>
+        <div class="mini-name">${locked ? lockedNameLabel : card.name}</div>
         <div class="mini-sub">${card.pos} • #${card.num}</div>
       </div>
     `;
@@ -453,6 +614,7 @@
   let activeZoneFilter = "all";
   let activeBinderFilter = "all";
   let binderSearchText = "";
+  let activeShopTab = "packs";
 
   function switchView(viewId) {
     window.TerriersAudio.stopVoice();
@@ -474,7 +636,7 @@
   function refreshHeader() {
     $("hdrPucks").textContent = state.pucks;
     $("hdrCards").textContent = uniqueCardCount() + "/" + TOTAL_CARDS;
-    $("hdrMythics").textContent = mythicOwnedCount() + "/" + MYTHIC_TOTAL;
+    $("hdrChase").textContent = chaseOwnedCount() + "/" + CHASE_TOTAL;
     $("playerTagChip").textContent = `${state.name} #${state.num} (${state.pos}) ✏️`;
 
     const vb = $("btnToggleVoice");
@@ -562,6 +724,7 @@
     const plays = pickPlaysForShift(track, activeZoneFilter);
     currentShift = {
       track,
+      zone: activeZoneFilter,
       plays,
       idx: 0,
       results: [],
@@ -665,7 +828,7 @@
     });
 
     const fb = $("feedbackBox");
-    const puckGain = isRight ? (currentShift.inOvertime ? 25 : 10) : 0;
+    const puckGain = isRight ? (currentShift.inOvertime ? 20 : 10) : 0;
 
     if (isRight) {
       window.TerriersAudio.playCorrect();
@@ -725,10 +888,20 @@
 
     if (!currentShift.bonusGiven) {
       currentShift.bonusGiven = true;
-      const bonus = isPerfect ? 35 : 20;
+      const bonus = isPerfect ? 30 : 15;
       currentShift.pucksEarned += bonus;
       state.pucks += bonus;
       state.shiftsCompleted++;
+      if (isPerfect) {
+        state.perfectStreak = (state.perfectStreak || 0) + 1;
+        if (currentShift.zone === "setplay") state.setPlayPerfect = true;
+      } else if (baseCorrect < 4) {
+        state.perfectStreak = 0;
+      }
+    } else if (currentShift.overtimeWon && !currentShift.otStreakCredited) {
+      currentShift.otStreakCredited = true;
+      state.perfectStreak = (state.perfectStreak || 0) + 1;
+      if (currentShift.zone === "setplay") state.setPlayPerfect = true;
     }
 
     if (isPerfect && currentShift.track) {
@@ -764,6 +937,9 @@
 
     packBtn.style.display = currentShift.packClaimed ? "none" : "flex";
     switchView("viewSummary");
+
+    // Check milestones (queued cleanly!)
+    evaluateAchievements(true);
   }
 
   // ---------- Animated Full-Ice Rink Canvas ----------
@@ -1095,7 +1271,7 @@
     });
   }
 
-  // ---------- Pack Rolling & Single-Card Special Reveals (Trades / Coach Cards) ----------
+  // ---------- Rebalanced Pack Rolling (True Rare Odds + Guaranteed NEW Cap!) ----------
   let activePack = null;
 
   function grantCardToBinder(card) {
@@ -1109,77 +1285,98 @@
       dupePucks = window.RARITY_META[card.rarity].dupePucks;
       state.pucks += dupePucks;
     }
-    if (card.rarity === "holo" || card.rarity === "mythic" || state.cardsSinceBackup >= 6) {
+    if (card.rarity === "diamond" || card.rarity === "holo" || card.rarity === "mythic" || state.cardsSinceBackup >= 6) {
       state.needsBackupNudge = true;
     }
     return { card, isNew, dupePucks };
   }
 
   function rollPackCards(packType) {
-    const all = window.NHL_CARDS;
-    const byRarity = (r) => all.filter((c) => c.rarity === r);
+    // Strictly exclude Coach-Only & Achievement cards from normal pack drops!
+    const pool = window.NHL_CARDS.filter(isPackDroppable);
+    const byRarity = (r) => pool.filter((c) => c.rarity === r);
     const pickRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-    function rollByWeights(wMythic, wHolo, wGold, wSilver) {
+    function rollByWeights(wDiamond, wMythic, wHolo, wGold, wSilver) {
       const r = Math.random();
-      if (r < wMythic) return pickRandom(byRarity("mythic"));
-      if (r < wMythic + wHolo) return pickRandom(byRarity("holo"));
-      if (r < wMythic + wHolo + wGold) return pickRandom(byRarity("gold"));
-      if (r < wMythic + wHolo + wGold + wSilver) return pickRandom(byRarity("silver"));
+      if (r < wDiamond) return pickRandom(byRarity("diamond"));
+      if (r < wDiamond + wMythic) return pickRandom(byRarity("mythic"));
+      if (r < wDiamond + wMythic + wHolo) return pickRandom(byRarity("holo"));
+      if (r < wDiamond + wMythic + wHolo + wGold) return pickRandom(byRarity("gold"));
+      if (r < wDiamond + wMythic + wHolo + wGold + wSilver) return pickRandom(byRarity("silver"));
       return pickRandom(byRarity("base"));
     }
 
-    function pickDistinctFrom(pool, count) {
-      return shuffle(pool).slice(0, count);
+    function pickDistinctFrom(subPool, count) {
+      return shuffle(subPool).slice(0, count);
     }
 
     let chosen = [];
     if (packType === "starter") {
-      const leafs = all.filter((c) => c.team === "TOR" && c.rarity !== "mythic");
+      const leafs = pool.filter((c) => c.team === "TOR" && c.rarity !== "mythic" && c.rarity !== "diamond");
       chosen = [
         pickRandom(byRarity("base")),
         pickRandom(leafs),
-        rollByWeights(0.03, 0.17, 0.55, 0.25)
+        rollByWeights(0.005, 0.02, 0.14, 0.55, 0.285)
+      ];
+    } else if (packType === "diamond") {
+      // Series 2 Diamond Chase Pack (500 Pucks): 5.5% Diamond, 12% Mythic, 28% Holo + Series 2 boost!
+      const s2Pool = pool.filter((c) => c.series === 2 && c.rarity !== "diamond");
+      const slot2 = (Math.random() < 0.55 && s2Pool.length > 0)
+        ? pickRandom(s2Pool)
+        : rollByWeights(0.015, 0.04, 0.20, 0.50, 0.245);
+      chosen = [
+        rollByWeights(0.005, 0.02, 0.12, 0.45, 0.405),
+        slot2,
+        rollByWeights(0.055, 0.12, 0.28, 0.545, 0.00)
       ];
     } else if (packType === "mythic") {
+      // Mythic Chase Vault Pack (350 Pucks): 2.5% Diamond, 14% Mythic, 32% Holo
       chosen = [
-        rollByWeights(0.02, 0.14, 0.44, 0.40),
-        rollByWeights(0.04, 0.22, 0.54, 0.20),
-        rollByWeights(0.18, 0.34, 0.48, 0.00)
+        rollByWeights(0.004, 0.018, 0.12, 0.44, 0.418),
+        rollByWeights(0.008, 0.035, 0.20, 0.52, 0.237),
+        rollByWeights(0.025, 0.14, 0.32, 0.515, 0.00)
       ];
     } else if (packType === "holo") {
       chosen = [
-        rollByWeights(0.03, 0.18, 0.50, 0.29),
-        rollByWeights(0.05, 0.28, 0.50, 0.17),
-        rollByWeights(0.12, 0.88, 0.00, 0.00)
+        rollByWeights(0.005, 0.02, 0.16, 0.50, 0.315),
+        rollByWeights(0.01, 0.04, 0.24, 0.52, 0.19),
+        rollByWeights(0.03, 0.10, 0.87, 0.00, 0.00)
       ];
     } else if (packType === "gold") {
       chosen = [
-        rollByWeights(0.01, 0.08, 0.30, 0.45),
-        rollByWeights(0.02, 0.12, 0.46, 0.34),
-        rollByWeights(0.04, 0.22, 0.68, 0.06)
+        rollByWeights(0.002, 0.008, 0.06, 0.28, 0.45),
+        rollByWeights(0.004, 0.014, 0.10, 0.44, 0.36),
+        rollByWeights(0.012, 0.03, 0.16, 0.72, 0.078)
       ];
     } else if (packType === "leafs") {
-      chosen = pickDistinctFrom(all.filter((c) => c.team === "TOR"), 3);
+      chosen = pickDistinctFrom(pool.filter((c) => c.team === "TOR"), 3);
     } else if (packType === "goalie") {
-      chosen = pickDistinctFrom(all.filter((c) => c.pos === "G"), 3);
+      chosen = pickDistinctFrom(pool.filter((c) => c.pos === "G" && c.rarity !== "diamond"), 3);
     } else if (packType === "defense") {
-      chosen = pickDistinctFrom(all.filter((c) => c.pos === "LD" || c.pos === "RD"), 3);
+      chosen = pickDistinctFrom(pool.filter((c) => (c.pos === "LD" || c.pos === "RD") && c.rarity !== "diamond"), 3);
     } else if (packType === "forward") {
-      chosen = pickDistinctFrom(all.filter((c) => c.pos === "C" || c.pos === "LW" || c.pos === "RW"), 3);
+      chosen = pickDistinctFrom(pool.filter((c) => (c.pos === "C" || c.pos === "LW" || c.pos === "RW") && c.rarity !== "diamond"), 3);
     } else if (packType === "newcard") {
-      const missing = all.filter((c) => !state.cards[c.id]);
-      const guaranteed = missing.length > 0 ? pickRandom(missing) : pickRandom(byRarity("mythic"));
+      // RARITY FIX: Guaranteed NEW Pack is capped to Base, Silver, and Gold only!
+      // Holo, Mythic & Diamond Chase cards can NEVER be bought via Guaranteed NEW!
+      const missingCommonToGold = pool.filter(
+        (c) => !state.cards[c.id] && (c.rarity === "base" || c.rarity === "silver" || c.rarity === "gold")
+      );
+      const slot3 = missingCommonToGold.length > 0
+        ? pickRandom(missingCommonToGold)
+        : rollByWeights(0.008, 0.02, 0.14, 0.832, 0.00);
       chosen = [
-        rollByWeights(0.01, 0.07, 0.25, 0.40),
-        rollByWeights(0.02, 0.10, 0.34, 0.40),
-        guaranteed
+        rollByWeights(0.002, 0.006, 0.05, 0.24, 0.42),
+        rollByWeights(0.003, 0.01, 0.08, 0.34, 0.40),
+        slot3
       ];
     } else {
+      // Standard Terriers Ice Pack (True rare chase odds: ~0.6% Diamond, ~1.2% Mythic on slot 3)
       chosen = [
-        rollByWeights(0.005, 0.035, 0.15, 0.36),
-        rollByWeights(0.008, 0.052, 0.20, 0.38),
-        rollByWeights(0.015, 0.105, 0.34, 0.38)
+        rollByWeights(0.001, 0.004, 0.025, 0.13, 0.36),
+        rollByWeights(0.002, 0.006, 0.04, 0.18, 0.38),
+        rollByWeights(0.006, 0.012, 0.075, 0.28, 0.38)
       ];
     }
 
@@ -1200,25 +1397,26 @@
   }
 
   const PACK_TITLES = {
-    starter: { title: "COACH'S WELCOME PACK",   label: "WELCOME PACK",    cls: "" },
-    ice:     { title: "TERRIERS ICE PACK",      label: "ICE PACK",        cls: "" },
-    gold:    { title: "ALL-STAR GOLD PACK",     label: "GOLD ALL-STAR",   cls: "pack-gold" },
-    holo:    { title: "MASTER ULTRA-RARE PACK", label: "ULTRA HOLO PACK", cls: "pack-holo" },
-    mythic:  { title: "🔥 MYTHIC CHASE VAULT",  label: "MYTHIC VAULT",    cls: "pack-mythic" },
-    leafs:   { title: "MAPLE LEAFS FAN PACK",   label: "MAPLE LEAFS",     cls: "pack-leafs" },
-    newcard: { title: "GUARANTEED NEW PACK",    label: "GUARANTEED NEW",  cls: "pack-holo" },
-    goalie:  { title: "GOALIE VAULT PACK",      label: "GOALIE VAULT",    cls: "" },
-    defense: { title: "DEFENSEMEN PACK",        label: "BLUE LINE PACK",  cls: "" },
-    forward: { title: "FORWARDS PACK",          label: "SNIPER PACK",     cls: "" }
+    starter: { title: "COACH'S WELCOME PACK",        label: "WELCOME PACK",    cls: "" },
+    ice:     { title: "TERRIERS ICE PACK",           label: "ICE PACK",        cls: "" },
+    gold:    { title: "ALL-STAR GOLD PACK",          label: "GOLD ALL-STAR",   cls: "pack-gold" },
+    holo:    { title: "MASTER ULTRA-RARE PACK",      label: "ULTRA HOLO PACK", cls: "pack-holo" },
+    mythic:  { title: "🔥 MYTHIC CHASE VAULT",       label: "MYTHIC VAULT",    cls: "pack-mythic" },
+    diamond: { title: "💎 SERIES 2 DIAMOND CHASE",   label: "DIAMOND CHASE",   cls: "pack-diamond" },
+    leafs:   { title: "MAPLE LEAFS FAN PACK",        label: "MAPLE LEAFS",     cls: "pack-leafs" },
+    newcard: { title: "GUARANTEED NEW (BASE–GOLD)",  label: "GUARANTEED NEW",  cls: "pack-holo" },
+    goalie:  { title: "GOALIE VAULT PACK",           label: "GOALIE VAULT",    cls: "" },
+    defense: { title: "DEFENSEMEN PACK",             label: "BLUE LINE PACK",  cls: "" },
+    forward: { title: "FORWARDS PACK",               label: "SNIPER PACK",     cls: "" }
   };
 
   function openPackModal(packType, customHeader = null) {
     activePack = rollPackCards(packType);
     const meta = PACK_TITLES[packType] || PACK_TITLES.ice;
     $("packTypeTitle").textContent = customHeader || meta.title;
-    $("packEditionBadge").textContent = "2026-27 • 128-CARD SET";
+    $("packEditionBadge").textContent = "SERIES 2 • 160-CARD SET";
     $("packBannerLabel").textContent = meta.label;
-    $("packCountSub").textContent = "3 Collectible NHL Cards";
+    $("packCountSub").textContent = "3 Collectible Cards";
     $("foilPackEl").className = "foil-pack " + meta.cls;
 
     $("packSealedPhase").style.display = "block";
@@ -1229,7 +1427,6 @@
     window.TerriersAudio.startPackSuspense();
   }
 
-  // Dramatic 1-Card Unwrap for Teammate Trades & Coach Specific Card Rewards
   function openSingleCardReveal(card, titleText, bannerLabel, packCls = "pack-gold") {
     const res = grantCardToBinder(card);
     saveState();
@@ -1246,7 +1443,30 @@
     $("packTypeTitle").textContent = titleText;
     $("packEditionBadge").textContent = "SPECIAL DELIVERY";
     $("packBannerLabel").textContent = bannerLabel;
-    $("packCountSub").textContent = "1 Special Collectible NHL Card";
+    $("packCountSub").textContent = "1 Exclusive Collectible Card";
+    $("foilPackEl").className = "foil-pack " + packCls;
+
+    $("packSealedPhase").style.display = "block";
+    $("packRevealPhase").style.display = "none";
+    $("packRecapPhase").style.display = "none";
+    $("packOverlay").classList.add("open");
+    window.TerriersAudio.startPackSuspense();
+  }
+
+  function openAlreadyOwnedSpecialReveal(card, titleText, bannerLabel, packCls = "pack-holo") {
+    activePack = {
+      type: "single",
+      pulls: [{ card, isNew: true, dupePucks: 0 }],
+      idx: 0,
+      flipped: false,
+      totalDupePucks: 0,
+      newCount: 1,
+      customBanner: titleText
+    };
+    $("packTypeTitle").textContent = titleText;
+    $("packEditionBadge").textContent = "MILESTONE EARNED!";
+    $("packBannerLabel").textContent = bannerLabel;
+    $("packCountSub").textContent = "Skill-Locked Trophy Card";
     $("foilPackEl").className = "foil-pack " + packCls;
 
     $("packSealedPhase").style.display = "block";
@@ -1275,31 +1495,37 @@
     $("revealHeader").textContent = activePack.pulls.length === 1
       ? (activePack.customBanner || "SPECIAL CARD — TAP TO REVEAL!")
       : `CARD ${activePack.idx + 1} OF ${activePack.pulls.length} — TAP TO REVEAL!`;
-    $("revealHint").textContent = remaining === 0 ? "Tap the card to flip it over!" : "Tap the card to flip it over!";
+    $("revealHint").textContent = "Tap the card to flip it over!";
 
     const flipEl = $("flipCardEl");
     flipEl.className = "flip-container";
 
     const backEl = $("revealCardBack");
     backEl.className = "card-back";
-    if (pull.card.rarity === "mythic") {
+    if (pull.card.rarity === "diamond") {
+      backEl.classList.add("tease-diamond");
+      $("revealTeaseText").textContent = "💎 ULTRA-RARE DIAMOND CHASE!! TAP!!";
+    } else if (pull.card.rarity === "mythic") {
       backEl.classList.add("tease-mythic");
       $("revealTeaseText").textContent = "🔥 MYTHIC CHASE DETECTED!! TAP!!";
-    } else if (pull.card.rarity === "holo") {
+    } else if (pull.card.rarity === "holo" || pull.card.rarity === "achievement") {
       backEl.classList.add("tease-holo");
-      $("revealTeaseText").textContent = "🌈 ULTRA-RARE GLOW! TAP!";
-    } else if (pull.card.rarity === "gold") {
+      $("revealTeaseText").textContent = pull.card.rarity === "achievement" ? "🏆 ACHIEVEMENT UNLOCKED! TAP!" : "🌈 ULTRA-RARE GLOW! TAP!";
+    } else if (pull.card.rarity === "gold" || pull.card.rarity === "coach") {
       backEl.classList.add("tease-gold");
-      $("revealTeaseText").textContent = "✨ GOLD SHIMMER! TAP!";
+      $("revealTeaseText").textContent = pull.card.rarity === "coach" ? "📋 COACH EXCLUSIVE! TAP!" : "✨ GOLD SHIMMER! TAP!";
     } else {
       $("revealTeaseText").textContent = "TAP TO REVEAL";
     }
 
     const tagCls = pull.isNew
-      ? (pull.card.rarity === "mythic" ? "mythic-new" : "new")
+      ? (pull.card.rarity === "diamond" ? "diamond-new" : (pull.card.rarity === "mythic" ? "mythic-new" : "new"))
       : "dupe";
     const tagTxt = pull.isNew
-      ? (pull.card.rarity === "mythic" ? "🔥 NEW MYTHIC CHASE!!" : "✨ NEW CARD!")
+      ? (pull.card.rarity === "diamond" ? "💎 NEW DIAMOND CHASE!!"
+        : (pull.card.rarity === "mythic" ? "🔥 NEW MYTHIC CHASE!!"
+        : (pull.card.rarity === "coach" ? "📋 COACH EXCLUSIVE!"
+        : (pull.card.rarity === "achievement" ? "🏆 ACHIEVEMENT UNLOCKED!" : "✨ NEW CARD!"))))
       : `🟡 DUPLICATE • +${pull.dupePucks} ⚫ PUCKS`;
 
     $("revealCardFront").innerHTML = `
@@ -1320,8 +1546,8 @@
     const rarity = pull.card.rarity;
     window.TerriersAudio.playPreFlipRiser(rarity);
 
-    const delay = rarity === "mythic" ? 640 : (rarity === "holo" ? 420 : (rarity === "gold" ? 280 : 60));
-    if (rarity === "mythic" || rarity === "holo" || rarity === "gold") {
+    const delay = (rarity === "diamond" || rarity === "mythic") ? 640 : (rarity === "holo" ? 420 : ((rarity === "gold" || rarity === "coach" || rarity === "achievement") ? 280 : 60));
+    if (delay >= 280) {
       flipEl.classList.add("charging");
     }
 
@@ -1330,16 +1556,18 @@
       flipEl.classList.add("flipped");
       window.TerriersAudio.playCardReveal(rarity);
 
-      if (rarity === "mythic" || rarity === "holo") {
+      if (rarity === "diamond" || rarity === "mythic" || rarity === "holo") {
         const flash = $("holoFlash");
-        flash.classList.remove("boom", "mythic-boom");
+        flash.classList.remove("boom", "mythic-boom", "diamond-boom");
         void flash.offsetWidth;
-        flash.classList.add(rarity === "mythic" ? "mythic-boom" : "boom");
+        flash.classList.add(rarity === "diamond" ? "diamond-boom" : (rarity === "mythic" ? "mythic-boom" : "boom"));
       }
 
-      $("revealHeader").textContent = rarity === "mythic"
-        ? `🔥🔥 MYTHIC PULL: ${pull.card.name.toUpperCase()} (99 OVR)!!`
-        : `${pull.card.name.toUpperCase()} (${pull.card.ovr} OVR)!`;
+      $("revealHeader").textContent = rarity === "diamond"
+        ? `💎💎 DIAMOND CHASE: ${pull.card.name.toUpperCase()} (${pull.card.ovr} OVR)!!`
+        : (rarity === "mythic"
+          ? `🔥🔥 MYTHIC PULL: ${pull.card.name.toUpperCase()} (99 OVR)!!`
+          : `${pull.card.name.toUpperCase()} (${pull.card.ovr} OVR)!`);
       $("revealHint").textContent = activePack.idx + 1 < activePack.pulls.length
         ? "👈 Swipe card left/right or tap button for next card!"
         : "👈 Swipe or tap button to finish!";
@@ -1379,7 +1607,9 @@
     $("packRecapSummary").textContent = summaryParts.join(" • ") || "Added to your collection!";
 
     $("packRecapGrid").innerHTML = activePack.pulls.map((p) => {
-      const tag = p.isNew ? (p.card.rarity === "mythic" ? "🔥 MYTHIC!" : "NEW!") : `+${p.dupePucks}⚫`;
+      const tag = p.isNew
+        ? (p.card.rarity === "diamond" ? "💎 DIAMOND!" : (p.card.rarity === "mythic" ? "🔥 MYTHIC!" : "NEW!"))
+        : `+${p.dupePucks}⚫`;
       return `
         <div style="position:relative;" onclick="window._inspectCard(${p.card.id})">
           ${renderMiniCardHTML(p.card, 1, false, false)}
@@ -1393,6 +1623,10 @@
     window.TerriersAudio.stopPackSuspense();
     $("packOverlay").classList.remove("open");
     activePack = null;
+    if (pendingAchievementsQueue.length > 0) {
+      setTimeout(flushAchievementQueue, 260);
+      return;
+    }
     if (goBinder) switchView("viewBinder");
     else renderLobby();
   }
@@ -1414,7 +1648,7 @@
     });
   }
 
-  // ---------- 128-Card Binder (Stacked Duplicate Hand!) & Inspector ----------
+  // ---------- 160-Card Binder & Inspector ----------
   let inspectedCardId = null;
 
   function renderBinder() {
@@ -1428,18 +1662,21 @@
     $("binderCount").textContent = `${uniqueCardCount()}/${TOTAL_CARDS}`;
 
     let list = window.NHL_CARDS.slice();
-    if (activeBinderFilter === "dupes") list = list.filter((c) => (state.cards[c.id] || 0) >= 2);
+    if (activeBinderFilter === "diamond") list = list.filter((c) => c.rarity === "diamond");
     else if (activeBinderFilter === "mythic") list = list.filter((c) => c.rarity === "mythic");
+    else if (activeBinderFilter === "coach") list = list.filter((c) => c.rarity === "coach");
+    else if (activeBinderFilter === "achievement") list = list.filter((c) => c.rarity === "achievement");
+    else if (activeBinderFilter === "series2") list = list.filter((c) => c.series === 2);
+    else if (activeBinderFilter === "dupes") list = list.filter((c) => (state.cards[c.id] || 0) >= 2);
     else if (activeBinderFilter === "holo") list = list.filter((c) => c.rarity === "holo");
     else if (activeBinderFilter === "tor") list = list.filter((c) => c.team === "TOR");
     else if (activeBinderFilter === "goalies") list = list.filter((c) => c.pos === "G");
-    else if (activeBinderFilter === "gold") list = list.filter((c) => c.rarity === "gold");
     else if (activeBinderFilter === "missing") list = list.filter((c) => !state.cards[c.id]);
 
     const q = binderSearchText.trim().toLowerCase();
     if (q) {
       list = list.filter((c) => {
-        const owned = (state.cards[c.id] || 0) > 0;
+        const owned = (state.cards[c.id] || 0) > 0 || c.rarity === "coach" || c.rarity === "achievement";
         const searchable = owned
           ? `${c.name} ${c.team} ${c.pos} #${c.num} ${c.rarity}`
           : `${c.team} ${c.pos} #${c.num} ${c.rarity}`;
@@ -1460,10 +1697,18 @@
 
     document.querySelectorAll("#binderGrid > .binder-cell").forEach((el) => {
       el.addEventListener("click", () => {
+        const cid = Number(el.dataset.cid);
         if (el.dataset.locked === "1") {
-          showToast("Play shifts or visit the Pro Shop to unlock this card!");
+          const c = getCardById(cid);
+          if (c && c.unlockRule) {
+            showToast(c.unlockRule);
+          } else if (c && c.rarity === "diamond") {
+            showToast("💎 Ultra-Rare Diamond Chase! Pull from packs or trade with a teammate!");
+          } else {
+            showToast("Play shifts or visit the Pro Shop to unlock this card!");
+          }
         } else {
-          openInspector(Number(el.dataset.cid));
+          openInspector(cid);
         }
       });
     });
@@ -1478,13 +1723,17 @@
 
     const ownedCount = card.isPersonal ? 1 : (state.cards[card.id] || 0);
     const tradeBtn = $("btnStartTradeFromInspect");
+    const sharePersonalBtn = $("btnShareFromInspect");
+
+    sharePersonalBtn.style.display = card.isPersonal ? "flex" : "none";
+
     if (!card.isPersonal && ownedCount >= 2) {
       $("inspectOwnedInfo").textContent = `You own x${ownedCount} copies — ${ownedCount - 1} extra ready to trade!`;
       tradeBtn.textContent = `🤝 Trade 1 Extra Copy (Keep x${ownedCount - 1})`;
       tradeBtn.style.display = "flex";
     } else {
       $("inspectOwnedInfo").textContent = card.isPersonal
-        ? "Your personal Terriers card evolves as you master positions!"
+        ? "Your personal Terriers card — customize photo in ✏️ & frame in Pro Shop!"
         : `You own x${ownedCount} copy • Drag across card for foil shimmer!`;
       tradeBtn.style.display = "none";
     }
@@ -1506,6 +1755,252 @@
     }
   }
   window._inspectCard = openInspector;
+
+  // ---------- Privacy-Safe On-Device Selfie Processing + Personal Card PNG Placard ----------
+  function handleSelfieFileInput(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        // Center-crop square 260x260 JPEG (keeps localStorage tiny ~20-35 KB!)
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        const c = document.createElement("canvas");
+        c.width = 260;
+        c.height = 260;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, 260, 260);
+        const dataUrl = c.toDataURL("image/jpeg", 0.80);
+        saveSelfie(dataUrl);
+        updateProfileSelfiePreview();
+        renderBinder();
+        renderLineup();
+        showToast("📸 Photo saved privately on this device!");
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function updateProfileSelfiePreview() {
+    const img = $("selfiePreviewImg");
+    const rmBtn = $("btnRemoveSelfie");
+    if (localSelfieDataUrl) {
+      img.src = localSelfieDataUrl;
+      rmBtn.style.display = "inline-flex";
+    } else {
+      img.src = "logo.png";
+      rmBtn.style.display = "none";
+    }
+  }
+
+  async function sharePersonalCardImage() {
+    showToast("📸 Rendering your Orillia Terriers Card...");
+    const card = buildPersonalCard();
+    const frameObj = CARD_FRAMES.find((f) => f.id === card.frame) || CARD_FRAMES[0];
+    const W = 640, H = 900;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // Dark arena backdrop
+    ctx.fillStyle = "#040a10";
+    ctx.fillRect(0, 0, W, H);
+
+    // Card body
+    roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
+    const cg = ctx.createLinearGradient(32, 32, W - 32, H - 32);
+    cg.addColorStop(0, card.c1);
+    cg.addColorStop(0.55, "#09131e");
+    cg.addColorStop(1, card.c2);
+    ctx.fillStyle = cg;
+    ctx.fill();
+
+    // Diagonal stripes inside card
+    ctx.save();
+    roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
+    ctx.clip();
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 22;
+    for (let i = -H; i < W + H; i += 64) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H * 0.7, H); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Frame border glow
+    ctx.save();
+    ctx.shadowColor = frameObj.border;
+    ctx.shadowBlur = 26;
+    roundRectPath(ctx, 32, 32, W - 64, H - 64, 34);
+    ctx.strokeStyle = frameObj.border;
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.restore();
+
+    // Top-left rarity pill & team
+    const rMeta = window.RARITY_META[card.rarity] || window.RARITY_META.base;
+    roundRectPath(ctx, 64, 68, 210, 42, 21);
+    ctx.fillStyle = card.rarity === "mythic" ? "#fde047" : (card.rarity === "gold" ? "#fbbf24" : "#14b8a6");
+    ctx.fill();
+    ctx.fillStyle = "#09131e";
+    ctx.font = "900 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(rMeta.label, 169, 96);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "900 22px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`ORILLIA TERRIERS • ${card.pos}`, 68, 142);
+
+    // Top-right OVR box
+    roundRectPath(ctx, W - 178, 64, 114, 102, 22);
+    ctx.fillStyle = "rgba(9, 19, 30, 0.9)";
+    ctx.fill();
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = "#fde047";
+    ctx.font = "900 54px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(card.ovr), W - 121, 126);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "900 16px sans-serif";
+    ctx.fillText("OVR", W - 121, 152);
+
+    // Watermark jersey #
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.font = "italic 900 170px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("#" + card.num, W - 56, 330);
+
+    // Portrait circle (Selfie or Terriers Logo)
+    const cx = W / 2, cy = 315, pr = 132;
+    const spot = ctx.createRadialGradient(cx, cy, 20, cx, cy, 175);
+    spot.addColorStop(0, "rgba(255,255,255,0.38)");
+    spot.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = spot;
+    ctx.beginPath(); ctx.arc(cx, cy, 175, 0, Math.PI * 2); ctx.fill();
+
+    const portraitImg = await loadImageSafe(card.img, false);
+    if (portraitImg) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2); ctx.clip();
+      if (!card.hasSelfie) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(cx - pr, cy - pr, pr * 2, pr * 2);
+        ctx.drawImage(portraitImg, cx - 104, cy - 104, 208, 208);
+      } else {
+        ctx.drawImage(portraitImg, cx - pr, cy - pr, pr * 2, pr * 2);
+      }
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+    ctx.strokeStyle = frameObj.border;
+    ctx.lineWidth = 7;
+    ctx.stroke();
+
+    // Small Orillia Terriers crest badge on corner of portrait if selfie is used
+    if (card.hasSelfie) {
+      const logoImg = await loadImageSafe("logo.png", false);
+      if (logoImg) {
+        ctx.beginPath(); ctx.arc(cx + 96, cy + 92, 42, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff"; ctx.fill();
+        ctx.strokeStyle = "#14b8a6"; ctx.lineWidth = 4; ctx.stroke();
+        ctx.drawImage(logoImg, cx + 62, cy + 58, 68, 68);
+      }
+    }
+
+    // Bottom info panel
+    roundRectPath(ctx, 60, 482, W - 120, 326, 24);
+    ctx.fillStyle = "rgba(6, 13, 22, 0.88)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 40px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(card.name, 88, 538);
+
+    ctx.fillStyle = "#14b8a6";
+    ctx.font = "900 34px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("#" + card.num, W - 88, 538);
+
+    ctx.fillStyle = "#99f6e4";
+    ctx.font = "800 22px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(card.trait, 88, 576);
+
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "700 18px sans-serif";
+    ctx.fillText(`Binder: ${uniqueCardCount()}/${TOTAL_CARDS} Cards  •  Mastered: ${masteredCount()}/5`, 88, 610);
+
+    // 4 Stat Bars
+    const statsList = Object.entries(card.stats);
+    statsList.forEach(([k, v], i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const sx = 88 + col * 244;
+      const sy = 656 + row * 68;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "900 20px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(k, sx, sy);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#fde047";
+      ctx.fillText(String(v), sx + 216, sy);
+
+      roundRectPath(ctx, sx, sy + 12, 216, 14, 7);
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      ctx.fill();
+      roundRectPath(ctx, sx, sy + 12, Math.max(20, (216 * Math.min(100, v)) / 100), 14, 7);
+      const bgStat = ctx.createLinearGradient(sx, sy, sx + 216, sy);
+      bgStat.addColorStop(0, "#14b8a6");
+      bgStat.addColorStop(1, "#fbbf24");
+      ctx.fillStyle = bgStat;
+      ctx.fill();
+    });
+
+    // Footer
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "900 17px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("ORILLIA TERRIERS U11 SELECT", 68, H - 52);
+    ctx.textAlign = "right";
+    ctx.fillText(`FRAME: ${frameObj.name.toUpperCase()}`, W - 68, H - 52);
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        showToast("Couldn't render card image—try again!");
+        return;
+      }
+      const fileName = `terriers-card-${(card.name || "player").toLowerCase().replace(/[^a-z0-9]/g, "")}.png`;
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `${card.name} #${card.num} — Orillia Terriers Hockey Card (${card.ovr} OVR)`,
+            files: [file]
+          });
+          return;
+        } catch (_) {}
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("📸 Hockey card saved! Share it with family or team chat!");
+    }, "image/png");
+  }
 
   // ---------- Offline Duplicate Trading ----------
   let lastGeneratedTrade = null;
@@ -1535,6 +2030,9 @@
     $("tradeOutCodeText").textContent = code;
     $("tradeOutSub").textContent = `${card.name} • #${card.num} (${card.team})`;
     $("modalTradeCodeOut").classList.add("open");
+
+    // Check Trade Pioneer achievement!
+    evaluateAchievements(false);
   }
 
   function openTradeHubModal() {
@@ -1577,14 +2075,19 @@
     $("modalTradeHub").classList.remove("open");
     $("inpTradeCode").value = "";
 
-    const packCls = parsed.card.rarity === "mythic" ? "pack-mythic" : (parsed.card.rarity === "holo" ? "pack-holo" : "pack-gold");
+    const packCls = parsed.card.rarity === "diamond" ? "pack-diamond"
+      : (parsed.card.rarity === "mythic" ? "pack-mythic"
+      : (parsed.card.rarity === "holo" ? "pack-holo" : "pack-gold"));
     openSingleCardReveal(parsed.card, "🤝 TEAMMATE TRADE DELIVERY!", "TRADE CARD", packCls);
+
+    // Queue Trade Pioneer achievement to pop right after they unwrap the traded card!
+    evaluateAchievements(true);
   }
 
   // ---------- Hidden Coach's Clipboard (5-Tap Logo Unlock) ----------
   let logoTapCount = 0;
   let logoTapTimer = null;
-  let activeCoach = null; // { code, name }
+  let activeCoach = null;
   let coachGenMode = "pack";
   let lastCoachGen = null;
 
@@ -1604,7 +2107,14 @@
   function populateCoachCardDropdown(filterText = "") {
     const sel = $("selCoachCard");
     const q = filterText.trim().toLowerCase();
-    const list = window.NHL_CARDS.filter((c) => {
+    // Put Coach Exclusives (#129-#133) & Diamond Chase (#139-#142) right at the top for fast practice awards!
+    const sorted = window.NHL_CARDS.slice().sort((a, b) => {
+      const pA = a.rarity === "coach" ? 0 : (a.rarity === "diamond" ? 1 : (a.rarity === "achievement" ? 2 : 3));
+      const pB = b.rarity === "coach" ? 0 : (b.rarity === "diamond" ? 1 : (b.rarity === "achievement" ? 2 : 3));
+      if (pA !== pB) return pA - pB;
+      return a.id - b.id;
+    });
+    const list = sorted.filter((c) => {
       if (!q) return true;
       return `${c.name} ${c.team} ${c.pos} #${c.num} ${c.rarity}`.toLowerCase().includes(q);
     });
@@ -1659,14 +2169,20 @@
     showToast("Whiteboard code generated!");
   }
 
-  // ---------- Pro Shop ----------
+  // ---------- Pro Shop (Card Packs + Custom Swag Puck Sinks!) ----------
   function renderShop() {
     refreshHeader();
     $("shopPucks").textContent = state.pucks;
+    $("tabShopPacks").classList.toggle("active", activeShopTab === "packs");
+    $("tabShopSwag").classList.toggle("active", activeShopTab === "swag");
+    $("shopPacksSection").style.display = activeShopTab === "packs" ? "block" : "none";
+    $("shopSwagSection").style.display = activeShopTab === "swag" ? "block" : "none";
+
+    // Card Packs Grid
     $("shopGrid").innerHTML = SHOP_PACKS.map((sp) => {
       const canAfford = state.pucks >= sp.price;
       return `
-        <div class="shop-item ${sp.wide ? "mythic-shop" : ""}">
+        <div class="shop-item ${sp.specialCls || ""}">
           <div>
             <h3>${sp.name}</h3>
             <p style="margin-top:4px;">${sp.desc}</p>
@@ -1692,9 +2208,103 @@
         openPackModal(type);
       });
     });
+
+    // Custom Frames Grid
+    $("shopFramesGrid").innerHTML = CARD_FRAMES.map((fr) => {
+      const owned = state.unlockedFrames.includes(fr.id);
+      const equipped = state.activeFrame === fr.id;
+      const canAfford = state.pucks >= fr.price;
+      const btnCls = equipped ? "btn-ghost" : (owned ? "btn-teal" : "btn-gold");
+      const btnTxt = equipped ? "✓ Equipped" : (owned ? "Equip Frame" : `Buy • ${fr.price} ⚫`);
+      return `
+        <div class="shop-item">
+          <div>
+            <h3>${fr.name}</h3>
+            <div class="swag-swatch" style="background:${fr.swatch};border-color:${fr.border};"></div>
+            <p>${fr.desc}</p>
+          </div>
+          <button class="btn ${btnCls} btn-sm btn-full" data-frame="${fr.id}" ${(!owned && !canAfford) ? "style='opacity:0.55;'" : ""}>
+            ${btnTxt}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    document.querySelectorAll("[data-frame]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const fid = btn.dataset.frame;
+        const fr = CARD_FRAMES.find((f) => f.id === fid);
+        if (!fr) return;
+        if (state.unlockedFrames.includes(fid)) {
+          state.activeFrame = fid;
+          saveState();
+          renderShop();
+          showToast(`Equipped ${fr.name} on your personal card!`);
+          return;
+        }
+        if (state.pucks < fr.price) {
+          showToast(`Need ${fr.price - state.pucks} more ⚫ Pucks for ${fr.name}!`);
+          return;
+        }
+        state.pucks -= fr.price;
+        state.unlockedFrames.push(fid);
+        state.activeFrame = fid;
+        saveState();
+        renderShop();
+        window.TerriersAudio.playCardReveal("gold");
+        showToast(`✨ Unlocked & equipped ${fr.name}!`);
+      });
+    });
+
+    // Starting 6 Rink Themes Grid
+    $("shopThemesGrid").innerHTML = RINK_THEMES.map((th) => {
+      const owned = state.unlockedThemes.includes(th.id);
+      const equipped = state.activeTheme === th.id;
+      const canAfford = state.pucks >= th.price;
+      const btnCls = equipped ? "btn-ghost" : (owned ? "btn-teal" : "btn-gold");
+      const btnTxt = equipped ? "✓ Equipped" : (owned ? "Equip Rink" : `Buy • ${th.price} ⚫`);
+      return `
+        <div class="shop-item">
+          <div>
+            <h3>${th.name}</h3>
+            <div class="swag-swatch" style="background:${th.swatch};border-color:${th.accent};"></div>
+            <p>${th.desc}</p>
+          </div>
+          <button class="btn ${btnCls} btn-sm btn-full" data-theme="${th.id}" ${(!owned && !canAfford) ? "style='opacity:0.55;'" : ""}>
+            ${btnTxt}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    document.querySelectorAll("[data-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tid = btn.dataset.theme;
+        const th = RINK_THEMES.find((t) => t.id === tid);
+        if (!th) return;
+        if (state.unlockedThemes.includes(tid)) {
+          state.activeTheme = tid;
+          saveState();
+          renderShop();
+          showToast(`Equipped ${th.name} for your Starting 6!`);
+          return;
+        }
+        if (state.pucks < th.price) {
+          showToast(`Need ${th.price - state.pucks} more ⚫ Pucks for ${th.name}!`);
+          return;
+        }
+        state.pucks -= th.price;
+        state.unlockedThemes.push(tid);
+        state.activeTheme = tid;
+        saveState();
+        renderShop();
+        window.TerriersAudio.playCardReveal("gold");
+        showToast(`🏒 Unlocked & equipped ${th.name} Rink!`);
+      });
+    });
   }
 
-  // ---------- Broadcast Starting 6 Lineup (Zero Clones + Position Lock + PNG Share!) ----------
+  // ---------- Broadcast Starting 6 Lineup ----------
   const LINEUP_SLOTS = ["LW", "C", "RW", "LD", "RD", "G"];
   let pickingSlot = null;
 
@@ -1709,7 +2319,6 @@
     return posCategory(card.pos) === posCategory(slot);
   }
 
-  // Cleans up any legacy duplicate clones or out-of-category cards automatically!
   function sanitizeLineup() {
     const seen = new Set();
     LINEUP_SLOTS.forEach((slot) => {
@@ -1748,7 +2357,7 @@
 
     let tier = "BUILD YOUR SQUAD", tierCls = "";
     if (filled === 6) {
-      if (finalOvr >= 97) { tier = "🔥 MYTHIC DYNASTY"; tierCls = "tier-mythic"; }
+      if (finalOvr >= 97) { tier = "💎 DIAMOND DYNASTY"; tierCls = "tier-mythic"; }
       else if (finalOvr >= 94) { tier = "🏆 ELITE POWERHOUSE"; tierCls = "tier-gold"; }
       else if (finalOvr >= 91) { tier = "⭐ ALL-STAR LINEUP"; tierCls = "tier-gold"; }
       else if (finalOvr >= 88) { tier = "⚡ SELECT CONTENDERS"; tierCls = ""; }
@@ -1763,6 +2372,10 @@
     sanitizeLineup();
     refreshHeader();
     const m = computeLineupMetrics();
+
+    // Apply equipped Starting 6 Rink Theme!
+    const iceBox = $("lineupIceBox");
+    iceBox.className = "lineup-ice-v3" + (state.activeTheme && state.activeTheme !== "classic" ? (" theme-" + state.activeTheme) : "");
 
     $("lineupOvrNum").textContent = m.filled > 0 ? m.finalOvr : "--";
     const tp = $("squadTierPill");
@@ -1779,18 +2392,23 @@
       const card = cid ? getCardById(cid) : null;
       if (card) {
         const isNatural = card.pos === slot;
-        const bgStyle = card.rarity === "mythic"
-          ? `background: linear-gradient(155deg, #1b0b2e 0%, ${card.c1} 45%, ${card.c2} 100%);`
-          : `background: linear-gradient(155deg, ${card.c1} 0%, #09131e 62%, ${card.c2} 100%);`;
-        const img = card.isPersonal
-          ? `<img src="logo.png" alt="Terriers" class="mini-img" style="width:56px;height:56px;background:#fff;border-radius:50%;padding:4px;" />`
-          : `<img src="${window.getHeadshotUrl(card.nhlId)}" alt="${card.name}" class="mini-img" style="width:60px;height:60px;"
+        const bgStyle = getCardBgStyle(card);
+        const frameCls = (card.isPersonal && card.frame && card.frame !== "default") ? (" frame-" + card.frame) : "";
+        let img = "";
+        if (card.isPersonal) {
+          img = card.hasSelfie
+            ? `<img src="${card.img}" alt="${card.name}" class="mini-img selfie-circle" style="width:56px;height:56px;" />`
+            : `<img src="logo.png" alt="Terriers" class="mini-img" style="width:56px;height:56px;background:#fff;border-radius:50%;padding:4px;" />`;
+        } else {
+          const src = window.getCardImageUrl(card);
+          img = `<img src="${src}" alt="${card.name}" class="mini-img" style="width:60px;height:60px;"
                onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
              <div class="hc-jersey-fallback" style="display:none;width:48px;height:48px;border-width:2px;">
                <span style="font-size:15px;">#${card.num}</span>
              </div>`;
+        }
         el.innerHTML = `
-          <div class="hockey-card lineup-slot-card rarity-${card.rarity}" style="${bgStyle}">
+          <div class="hockey-card lineup-slot-card rarity-${card.rarity}${frameCls}" style="${bgStyle}">
             <div class="card-stripes"></div>
             <div class="card-holo-sheen"></div>
             <div class="mini-top">
@@ -1820,7 +2438,6 @@
     const used = new Set();
     const newLineup = { LW: null, C: null, RW: null, LD: null, RD: null, G: null };
 
-    // Pass 1: Fill highest-OVR exact natural position matches first
     LINEUP_SLOTS.forEach((slot) => {
       const exact = owned
         .filter((c) => !used.has(String(c.id)) && c.pos === slot)
@@ -1831,7 +2448,6 @@
       }
     });
 
-    // Pass 2: Fill any remaining empty slots with highest-OVR same-category player
     LINEUP_SLOTS.forEach((slot) => {
       if (newLineup[slot]) return;
       const flex = owned
@@ -1864,7 +2480,6 @@
     const owned = window.NHL_CARDS.filter((c) => state.cards[c.id] > 0);
     const pool = [myCard].concat(owned).filter((c) => isEligibleForSlot(c, slot));
 
-    // Sort: Exact natural position first, then highest OVR
     pool.sort((a, b) => {
       const aNat = a.pos === slot ? 1 : 0;
       const bNat = b.pos === slot ? 1 : 0;
@@ -1881,7 +2496,12 @@
         const isHere = curSlot === slot;
         const isElsewhere = curSlot && curSlot !== slot;
         const isNat = c.pos === slot;
-        const icon = c.isPersonal ? "⭐ " : (c.rarity === "mythic" ? "🔥 " : (c.rarity === "holo" ? "🌈 " : ""));
+        const icon = c.isPersonal ? "⭐ "
+          : (c.rarity === "diamond" ? "💎 "
+          : (c.rarity === "mythic" ? "🔥 "
+          : (c.rarity === "coach" ? "📋 "
+          : (c.rarity === "achievement" ? "🏆 "
+          : (c.rarity === "holo" ? "🌈 " : "")))));
         const statusTag = isHere
           ? `<span style="color:#5eead4;font-size:10px;"> ✓ IN ${slot}</span>`
           : (isElsewhere ? `<span style="color:#fbbf24;font-size:10px;"> ↔ MOVE FROM ${curSlot}</span>` : (isNat ? `<span style="color:#5eead4;font-size:10px;"> ★ EXACT FIT</span>` : ""));
@@ -1899,7 +2519,6 @@
       listEl.querySelectorAll("[data-pick]").forEach((b) => {
         b.addEventListener("click", () => {
           const pickedId = b.dataset.pick === "MY_CARD" ? "MY_CARD" : Number(b.dataset.pick);
-          // Prevent duplicates: if player is in another slot, remove them from the old slot first!
           const existingSlot = findSlotForCard(pickedId);
           if (existingSlot && existingSlot !== pickingSlot) {
             state.lineup[existingSlot] = null;
@@ -1924,11 +2543,10 @@
       lines.push(`${s}: ${c ? `${c.name} #${c.num} (${c.ovr} OVR)` : "Empty"}`);
     });
     if (m.chemBonus > 0) lines.push("✨ 6/6 Natural Position Chemistry (+1 OVR!)");
-    lines.push(`🃏 Binder: ${uniqueCardCount()}/${TOTAL_CARDS} | 🔥 Mythics: ${mythicOwnedCount()}/${MYTHIC_TOTAL}`);
+    lines.push(`🃏 Binder: ${uniqueCardCount()}/${TOTAL_CARDS} | 💎 Chase: ${chaseOwnedCount()}/${CHASE_TOTAL}`);
     shareText("Orillia Terriers Starting 6", lines.join("\n"));
   }
 
-  // Broadcast PNG Lineup Graphic Exporter (zero CORS crashes!)
   function loadImageSafe(src, crossOrigin = false) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -1957,35 +2575,33 @@
   async function shareLineupImage() {
     showToast("📸 Rendering Starting 6 graphic...");
     const m = computeLineupMetrics();
+    const themeObj = RINK_THEMES.find((t) => t.id === state.activeTheme) || RINK_THEMES[0];
     const W = 900, H = 1140;
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext("2d");
 
-    // Arena gradient background
     const bg = ctx.createRadialGradient(W / 2, 160, 40, W / 2, H / 2, 760);
-    bg.addColorStop(0, "#123447");
-    bg.addColorStop(0.55, "#091622");
-    bg.addColorStop(1, "#040a10");
+    bg.addColorStop(0, themeObj.bgTop);
+    bg.addColorStop(0.55, themeObj.bgMid);
+    bg.addColorStop(1, themeObj.bgBot);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle rink lines
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.20)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
     ctx.lineWidth = 8;
     ctx.beginPath(); ctx.moveTo(40, 560); ctx.lineTo(W - 40, 560); ctx.stroke();
-    ctx.strokeStyle = "rgba(239, 68, 68, 0.22)";
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.24)";
     ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(40, 960); ctx.lineTo(W - 40, 960); ctx.stroke();
     ctx.beginPath(); ctx.arc(170, 340, 95, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.arc(W - 170, 340, 95, 0, Math.PI * 2); ctx.stroke();
 
-    // Header Banner
     roundRectPath(ctx, 36, 30, W - 72, 148, 24);
     ctx.fillStyle = "rgba(11, 27, 40, 0.94)";
     ctx.fill();
-    ctx.strokeStyle = "#14b8a6";
+    ctx.strokeStyle = themeObj.accent;
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -2010,7 +2626,6 @@
     ctx.font = "800 20px sans-serif";
     ctx.fillText(`${m.tier}  •  Binder: ${uniqueCardCount()}/${TOTAL_CARDS}`, 192, 152);
 
-    // Giant TEAM OVR Dial
     roundRectPath(ctx, W - 186, 46, 130, 116, 20);
     ctx.fillStyle = "#081c26";
     ctx.fill();
@@ -2025,14 +2640,16 @@
     ctx.font = "900 16px sans-serif";
     ctx.fillText("TEAM OVR", W - 121, 144);
 
-    // Layout coordinates for the 6 cards
     const coords = {
       LW: [60,  220], C: [338, 220], RW: [616, 220],
       LD: [198, 520], RD: [478, 520],
       G:  [338, 815]
     };
     const CW = 224, CH = 258;
-    const borderColors = { base: "#64748b", silver: "#e2e8f0", gold: "#fbbf24", holo: "#f472b6", mythic: "#fde047" };
+    const borderColors = {
+      base: "#64748b", silver: "#e2e8f0", gold: "#fbbf24", holo: "#f472b6",
+      mythic: "#fde047", diamond: "#7dd3fc", coach: "#14b8a6", achievement: "#a78bfa"
+    };
 
     for (const slot of LINEUP_SLOTS) {
       const [x, y] = coords[slot];
@@ -2063,10 +2680,9 @@
       ctx.fillStyle = cg;
       ctx.fill();
       ctx.strokeStyle = borderColors[card.rarity] || "#14b8a6";
-      ctx.lineWidth = card.rarity === "mythic" ? 6 : 4;
+      ctx.lineWidth = (card.rarity === "mythic" || card.rarity === "diamond") ? 6 : 4;
       ctx.stroke();
 
-      // Top slot pill & OVR
       ctx.fillStyle = card.pos === slot ? "#14b8a6" : "#0f172a";
       roundRectPath(ctx, x + 12, y + 12, 68, 28, 12);
       ctx.fill();
@@ -2080,13 +2696,28 @@
       ctx.textAlign = "right";
       ctx.fillText(String(card.ovr), x + CW - 14, y + 36);
 
-      // Portrait (try CORS headshot, fall back cleanly to styled jersey crest)
+      // Portrait (Selfie / Local img / NHL headshot with safe fallback!)
       let drewPhoto = false;
-      if (card.isPersonal && logoImg) {
-        ctx.save();
-        ctx.beginPath(); ctx.arc(x + CW / 2, y + 114, 54, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
-        ctx.drawImage(logoImg, x + CW / 2 - 44, y + 70, 88, 88);
-        drewPhoto = true;
+      if (card.isPersonal) {
+        const pImg = await loadImageSafe(card.img, false);
+        if (pImg) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(x + CW / 2, y + 114, 54, 0, Math.PI * 2); ctx.clip();
+          if (!card.hasSelfie) {
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(x + CW / 2 - 54, y + 60, 108, 108);
+            ctx.drawImage(pImg, x + CW / 2 - 44, y + 70, 88, 88);
+          } else {
+            ctx.drawImage(pImg, x + CW / 2 - 54, y + 60, 108, 108);
+          }
+          ctx.restore();
+          drewPhoto = true;
+        }
+      } else if (card.img) {
+        const localIm = await loadImageSafe(card.img, false);
+        if (localIm) {
+          ctx.drawImage(localIm, x + CW / 2 - 58, y + 50, 116, 116);
+          drewPhoto = true;
+        }
       } else if (card.nhlId) {
         const mug = await loadImageSafe(window.getHeadshotUrl(card.nhlId), true);
         if (mug) {
@@ -2111,7 +2742,6 @@
         ctx.fillText(card.team, x + CW / 2, y + 142);
       }
 
-      // Nameplate
       roundRectPath(ctx, x + 10, y + 178, CW - 20, 68, 12);
       ctx.fillStyle = "rgba(6, 13, 20, 0.88)";
       ctx.fill();
@@ -2125,11 +2755,10 @@
       ctx.fillText(`${card.team} • #${card.num} • ${window.RARITY_META[card.rarity].label}`, x + CW / 2, y + 230);
     }
 
-    // Footer watermark
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = "#94a3b8";
     ctx.font = "800 16px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Orillia Terriers U11 Hockey IQ & 128-Card Collector", W / 2, H - 22);
+    ctx.fillText(`Orillia Terriers U11 Series 2  •  Rink: ${themeObj.name}`, W / 2, H - 22);
 
     canvas.toBlob(async (blob) => {
       if (!blob) {
@@ -2164,6 +2793,7 @@
     $("inpName").value = state.name || "Terrier";
     $("inpNum").value = state.num || 83;
     $("inpPos").value = state.pos || "G";
+    updateProfileSelfiePreview();
     $("modalProfile").classList.add("open");
   }
 
@@ -2178,7 +2808,6 @@
     const raw = ($("inpCoachCode").value || "").trim().toUpperCase();
     if (!raw) return;
 
-    // 1. Check if it's a dynamic whiteboard code from Coach's Clipboard (OTR-...)
     if (raw.replace(/[^A-Z0-9]/g, "").startsWith("OTR")) {
       const dyn = parseCoachDynamicCode(raw);
       if (!dyn) {
@@ -2201,13 +2830,14 @@
         setTimeout(() => openPackModal(dyn.packType, `📋 REWARD FROM ${dyn.coachName.toUpperCase()}!`), 300);
       } else {
         showToast(`📋 ${dyn.coachName} awarded you a special card!` + (dyn.pucks ? ` +${dyn.pucks} ⚫` : ""));
-        const cls = dyn.card.rarity === "mythic" ? "pack-mythic" : (dyn.card.rarity === "holo" ? "pack-holo" : "pack-gold");
+        const cls = dyn.card.rarity === "diamond" ? "pack-diamond"
+          : (dyn.card.rarity === "mythic" ? "pack-mythic"
+          : (dyn.card.rarity === "holo" ? "pack-holo" : "pack-gold"));
         setTimeout(() => openSingleCardReveal(dyn.card, `📋 GIFT FROM ${dyn.coachName.toUpperCase()}!`, "COACH AWARD", cls), 300);
       }
       return;
     }
 
-    // 2. Otherwise check built-in static Coach Codes
     const reward = COACH_CODES[raw];
     if (!reward) {
       showToast("Unknown Coach Code—double-check the spelling!");
@@ -2230,7 +2860,6 @@
   }
 
   function bindAllEvents() {
-    // 5-Tap Logo -> Hidden Coach's Clipboard
     $("brandLogoBtn").addEventListener("click", handleLogoTap);
 
     document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -2239,10 +2868,10 @@
 
     $("btnTopPucks").addEventListener("click", () => switchView("viewShop"));
     $("btnTopCards").addEventListener("click", () => switchView("viewBinder"));
-    $("btnTopMythic").addEventListener("click", () => {
-      activeBinderFilter = "mythic";
+    $("btnTopChase").addEventListener("click", () => {
+      activeBinderFilter = "diamond";
       document.querySelectorAll("#binderFilters .zone-pill").forEach((p) => {
-        p.classList.toggle("active", p.dataset.filter === "mythic");
+        p.classList.toggle("active", p.dataset.filter === "diamond");
       });
       switchView("viewBinder");
     });
@@ -2250,6 +2879,29 @@
     $("btnOpenProfile").addEventListener("click", openProfileModal);
     $("playerTagChip").addEventListener("click", openProfileModal);
     $("btnEditMyCard").addEventListener("click", openProfileModal);
+
+    // Pro Shop Tabs
+    $("tabShopPacks").addEventListener("click", () => { activeShopTab = "packs"; renderShop(); });
+    $("tabShopSwag").addEventListener("click", () => { activeShopTab = "swag"; renderShop(); });
+
+    // On-Device Selfie Buttons
+    $("btnTakeSelfie").addEventListener("click", () => $("inpSelfieCamera").click());
+    $("btnPickPhoto").addEventListener("click", () => $("inpSelfieGallery").click());
+    $("inpSelfieCamera").addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) handleSelfieFileInput(e.target.files[0]);
+      e.target.value = "";
+    });
+    $("inpSelfieGallery").addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) handleSelfieFileInput(e.target.files[0]);
+      e.target.value = "";
+    });
+    $("btnRemoveSelfie").addEventListener("click", () => {
+      saveSelfie(null);
+      updateProfileSelfiePreview();
+      renderBinder();
+      renderLineup();
+      showToast("Removed local photo — back to Orillia Terriers crest!");
+    });
 
     $("btnToggleVoice").addEventListener("click", () => {
       state.voiceOn = !state.voiceOn;
@@ -2324,9 +2976,12 @@
     $("btnPackToBinder").addEventListener("click", () => closePackOverlay(true));
     setupRevealSwipe();
 
-    // Binder & Inspector
+    // Binder & Personal Card Share
     $("myCardMiniSlot").addEventListener("click", () => openInspector("MY_CARD"));
     $("btnInspectMyCard").addEventListener("click", () => openInspector("MY_CARD"));
+    $("btnShareMyCard").addEventListener("click", sharePersonalCardImage);
+    $("btnShareFromInspect").addEventListener("click", sharePersonalCardImage);
+
     $("inpBinderSearch").addEventListener("input", (e) => {
       binderSearchText = e.target.value || "";
       renderBinder();
@@ -2339,14 +2994,12 @@
       });
     });
 
-    // Inspector & Outgoing Trade
     $("btnStartTradeFromInspect").addEventListener("click", createTradeForInspectedCard);
     $("btnCloseInspect").addEventListener("click", () => $("modalInspect").classList.remove("open"));
     $("modalInspect").addEventListener("click", (e) => {
       if (e.target === $("modalInspect")) $("modalInspect").classList.remove("open");
     });
 
-    // Trade Hub & Outgoing Trade Modal
     $("btnOpenTradeHub").addEventListener("click", openTradeHubModal);
     $("btnBinderTrade").addEventListener("click", openTradeHubModal);
     $("btnCloseTradeHub").addEventListener("click", () => $("modalTradeHub").classList.remove("open"));
@@ -2365,7 +3018,6 @@
       );
     });
 
-    // Starting 6 Lineup
     LINEUP_SLOTS.forEach((slot) => {
       $("slot" + slot).addEventListener("click", () => openSlotPicker(slot));
     });
@@ -2382,7 +3034,6 @@
       }
     });
 
-    // Profile Modal
     $("btnCloseProfile").addEventListener("click", () => $("modalProfile").classList.remove("open"));
     $("btnSaveProfile").addEventListener("click", () => {
       const n = ($("inpName").value || "").trim() || "Terrier";
@@ -2400,12 +3051,10 @@
       showToast(`Saved: ${n} #${j} (${p})!`);
     });
 
-    // Coach Code Modal
     $("btnOpenCoachCode").addEventListener("click", () => $("modalCoachCode").classList.add("open"));
     $("btnCloseCoachCode").addEventListener("click", () => $("modalCoachCode").classList.remove("open"));
     $("btnRedeemCode").addEventListener("click", redeemCoachCode);
 
-    // Hidden Coach's Clipboard Modals
     $("btnCloseCoachPin").addEventListener("click", () => $("modalCoachPin").classList.remove("open"));
     $("btnUnlockClipboard").addEventListener("click", unlockCoachClipboard);
     $("inpCoachPin").addEventListener("keydown", (e) => {
@@ -2444,7 +3093,6 @@
       );
     });
 
-    // Backup / Save Shield Modal
     $("btnOpenBackup").addEventListener("click", openBackupModal);
     $("btnBinderBackup").addEventListener("click", openBackupModal);
     $("btnNudgeBackup").addEventListener("click", openBackupModal);
@@ -2469,7 +3117,7 @@
       const body = encodeURIComponent(
         `Keep this email safe! If we ever switch phones or clear browser history, paste this Locker Key into the "Backup" button in the Orillia Terriers Hockey IQ app:\n\n` +
         `Player: ${state.name} #${state.num} (${state.pos})\n` +
-        `Cards Collected: ${uniqueCardCount()}/${TOTAL_CARDS} (Mythics: ${mythicOwnedCount()}/${MYTHIC_TOTAL})\n` +
+        `Cards Collected: ${uniqueCardCount()}/${TOTAL_CARDS} (Chase: ${chaseOwnedCount()}/${CHASE_TOTAL})\n` +
         `Terrier Pucks: ${state.pucks}\n\n` +
         `LOCKER KEY:\n${key}\n`
       );
@@ -2495,5 +3143,6 @@
 
   loadState();
   bindAllEvents();
+  evaluateAchievements(false); // Retroactively award milestones (e.g. 5/5 Mastered or 20 Shifts) for existing players!
   renderLobby();
 })();

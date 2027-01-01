@@ -234,7 +234,7 @@
 
   function playPreFlipRiser(rarity) {
     if (!isSfxOn()) return;
-    if (rarity === "mythic") {
+    if (rarity === "diamond" || rarity === "mythic") {
       playKick(0, 0.30);
       playKick(0.22, 0.30);
       playKick(0.44, 0.32);
@@ -252,7 +252,22 @@
 
   function playCardReveal(rarity) {
     if (!isSfxOn()) return;
-    if (rarity === "mythic") {
+    if (rarity === "diamond") {
+      // ULTRA-RARE DIAMOND CHASE: CRYSTAL SPARKLES + DOUBLE GOAL HORN + CROWD ROAR!
+      playCrowdRoar(1.6, 0.20);
+      [116.54, 146.83, 174.61, 118.2].forEach(f => {
+        playTone(f, 0.0, 0.55, "sawtooth", 0.12);
+        playTone(f, 0.62, 0.95, "sawtooth", 0.12);
+      });
+      [783.99, 1046.5, 1318.5, 1568.0, 2093.0, 2637.0, 3136.0].forEach((f, i) => {
+        playTone(f, 0.08 + i * 0.07, 0.52, "sine", 0.12);
+      });
+    } else if (rarity === "coach" || rarity === "achievement") {
+      playCrowdRoar(0.9, 0.13);
+      [[392,0,0.14],[523.25,0.11,0.14],[659.25,0.22,0.16],[783.99,0.34,0.22],[1046.5,0.48,0.48]].forEach(([f,t,d]) => {
+        playTone(f, t, d, "triangle", 0.13);
+      });
+    } else if (rarity === "mythic") {
       // DOUBLE NHL GOAL HORN + CROWD ROAR + CHAMPIONSHIP CHIMES!
       playCrowdRoar(1.45, 0.18);
       [116.54, 146.83, 174.61, 118.2].forEach(f => {

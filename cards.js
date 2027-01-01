@@ -1,7 +1,10 @@
 // =========================================================
-// ORILLIA TERRIERS U11 — 128 NHL COLLECTOR CARDS (2026-27)
-// Includes 4 Ultra-Rare MYTHIC CHASE Cards!
-// Official NHL Headshots: assets.nhle.com/mugs/nhl/latest/
+// ORILLIA TERRIERS U11 — 160 COLLECTOR CARDS (SERIES 1 + 2)
+// IDs #1–#128: Series 1 (Locked for 100% Save Compatibility)
+// IDs #129–#133: Coach-Only Exclusives (Clipboard OTR- only)
+// IDs #134–#138: Skill-Locked Achievement Cards
+// IDs #139–#142: Ultra-Rare Diamond Chase Cards (Custom Art)
+// IDs #143–#160: Series 2 2026-27 NHL Rookies & Stars
 // =========================================================
 window.NHL_CARDS = [
   {
@@ -2563,17 +2566,742 @@ window.NHL_CARDS = [
       "SHT": 86,
       "DEF": 89
     }
+  },
+  {
+    "id": 129,
+    "nhlId": null,
+    "img": "img/coach-andrew.png",
+    "name": "Coach Andrew",
+    "team": "ORL",
+    "pos": "RW",
+    "num": 11,
+    "ovr": 97,
+    "rarity": "coach",
+    "pool": "coach",
+    "series": 2,
+    "c1": "#0f766e",
+    "c2": "#f59e0b",
+    "trait": "\ud83d\udccb Bench Boss & Builder",
+    "highlight": "Coach Exclusive \u2022 Orillia Terriers U11 Select",
+    "stats": {
+      "IQ": 99,
+      "SPD": 94,
+      "SHT": 95,
+      "DEF": 96
+    },
+    "unlockRule": "Coach Exclusive! Awarded via Coach Clipboard code (OTR-...)."
+  },
+  {
+    "id": 130,
+    "nhlId": null,
+    "img": "img/coach-tim.png",
+    "name": "Coach Tim",
+    "team": "ORL",
+    "pos": "LD",
+    "num": 4,
+    "ovr": 97,
+    "rarity": "coach",
+    "pool": "coach",
+    "series": 2,
+    "c1": "#0d9488",
+    "c2": "#1e3a8a",
+    "trait": "\ud83d\udee1\ufe0f Practice Tactician",
+    "highlight": "Coach Exclusive \u2022 Orillia Terriers U11 Select",
+    "stats": {
+      "IQ": 99,
+      "SPD": 94,
+      "SHT": 93,
+      "DEF": 98
+    },
+    "unlockRule": "Coach Exclusive! Awarded via Coach Clipboard code (OTR-...)."
+  },
+  {
+    "id": 131,
+    "nhlId": null,
+    "img": "img/coach-matt.png",
+    "name": "Coach Matt",
+    "team": "ORL",
+    "pos": "C",
+    "num": 19,
+    "ovr": 97,
+    "rarity": "coach",
+    "pool": "coach",
+    "series": 2,
+    "c1": "#0f766e",
+    "c2": "#0284c7",
+    "trait": "\u26a1 Breakout Mastermind",
+    "highlight": "Coach Exclusive \u2022 Orillia Terriers U11 Select",
+    "stats": {
+      "IQ": 99,
+      "SPD": 95,
+      "SHT": 95,
+      "DEF": 96
+    },
+    "unlockRule": "Coach Exclusive! Awarded via Coach Clipboard code (OTR-...)."
+  },
+  {
+    "id": 132,
+    "nhlId": null,
+    "img": "img/coach-pat.png",
+    "name": "Coach Pat",
+    "team": "ORL",
+    "pos": "RD",
+    "num": 7,
+    "ovr": 97,
+    "rarity": "coach",
+    "pool": "coach",
+    "series": 2,
+    "c1": "#0e7490",
+    "c2": "#d97706",
+    "trait": "\ud83d\udd25 Hustle & Grit Leader",
+    "highlight": "Coach Exclusive \u2022 Orillia Terriers U11 Select",
+    "stats": {
+      "IQ": 99,
+      "SPD": 95,
+      "SHT": 94,
+      "DEF": 97
+    },
+    "unlockRule": "Coach Exclusive! Awarded via Coach Clipboard code (OTR-...)."
+  },
+  {
+    "id": 133,
+    "nhlId": null,
+    "img": "img/coach-dave.png",
+    "name": "Coach Dave",
+    "team": "ORL",
+    "pos": "G",
+    "num": 30,
+    "ovr": 97,
+    "rarity": "coach",
+    "pool": "coach",
+    "series": 2,
+    "c1": "#115e59",
+    "c2": "#4338ca",
+    "trait": "\ud83e\udd45 Bench Motivator",
+    "highlight": "Coach Exclusive \u2022 Orillia Terriers U11 Select",
+    "stats": {
+      "IQ": 99,
+      "POS": 98,
+      "REF": 96,
+      "GLV": 97
+    },
+    "unlockRule": "Coach Exclusive! Awarded via Coach Clipboard code (OTR-...)."
+  },
+  {
+    "id": 134,
+    "nhlId": null,
+    "img": "img/ach-trade.png",
+    "name": "Trade Pioneer",
+    "team": "ORL",
+    "pos": "RW",
+    "num": 27,
+    "ovr": 95,
+    "rarity": "achievement",
+    "pool": "achievement",
+    "series": 2,
+    "c1": "#0d9488",
+    "c2": "#312e81",
+    "trait": "\ud83e\udd1d Teammate Trader",
+    "highlight": "Unlocked by Completing Your 1st TRD- Card Trade!",
+    "stats": {
+      "IQ": 95,
+      "SPD": 95,
+      "SHT": 94,
+      "DEF": 95
+    },
+    "achKey": "trade1",
+    "unlockRule": "Send or redeem your first teammate TRD- trade code!"
+  },
+  {
+    "id": 135,
+    "nhlId": null,
+    "img": "img/ach-setplay.png",
+    "name": "Set-Play Ace",
+    "team": "ORL",
+    "pos": "C",
+    "num": 5,
+    "ovr": 96,
+    "rarity": "achievement",
+    "pool": "achievement",
+    "series": 2,
+    "c1": "#0284c7",
+    "c2": "#0f766e",
+    "trait": "\ud83d\udccb Rim-Around Pro",
+    "highlight": "Unlocked by Scoring 5/5 on a Team Set Plays Shift!",
+    "stats": {
+      "IQ": 99,
+      "SPD": 94,
+      "SHT": 95,
+      "DEF": 96
+    },
+    "achKey": "setplay5",
+    "unlockRule": "Score a perfect 5/5 on a \ud83d\udccb Set Plays shift!"
+  },
+  {
+    "id": 136,
+    "nhlId": null,
+    "img": "img/ach-streak.png",
+    "name": "On Fire Streak",
+    "team": "ORL",
+    "pos": "LW",
+    "num": 33,
+    "ovr": 97,
+    "rarity": "achievement",
+    "pool": "achievement",
+    "series": 2,
+    "c1": "#dc2626",
+    "c2": "#f59e0b",
+    "trait": "\ud83d\udd25 3x Perfect Shifts",
+    "highlight": "Unlocked by Hitting 3 Perfect 5/5 Shifts in a Row!",
+    "stats": {
+      "IQ": 98,
+      "SPD": 97,
+      "SHT": 98,
+      "DEF": 95
+    },
+    "achKey": "streak3",
+    "unlockRule": "Complete 3 perfect 5/5 shifts in a row!"
+  },
+  {
+    "id": 137,
+    "nhlId": null,
+    "img": "img/ach-master.png",
+    "name": "Full-Ice Master",
+    "team": "ORL",
+    "pos": "LD",
+    "num": 99,
+    "ovr": 98,
+    "rarity": "achievement",
+    "pool": "achievement",
+    "series": 2,
+    "c1": "#7c3aed",
+    "c2": "#0d9488",
+    "trait": "\ud83c\udfc6 5/5 Tracks Mastered",
+    "highlight": "Unlocked by Mastering Every Position on the Ice!",
+    "stats": {
+      "IQ": 99,
+      "SPD": 97,
+      "SHT": 96,
+      "DEF": 99
+    },
+    "achKey": "master5",
+    "unlockRule": "Master all 5 Position Tracks (Defense, Goalie, Center, Wingers, Mix)!"
+  },
+  {
+    "id": 138,
+    "nhlId": null,
+    "img": "img/ach-rinkrat.png",
+    "name": "Rink Rat Legend",
+    "team": "ORL",
+    "pos": "G",
+    "num": 20,
+    "ovr": 96,
+    "rarity": "achievement",
+    "pool": "achievement",
+    "series": 2,
+    "c1": "#0f766e",
+    "c2": "#1e293b",
+    "trait": "\ud83c\udfd2 20 Shifts Complete",
+    "highlight": "Unlocked by Grinding Out 20 Full Hockey IQ Shifts!",
+    "stats": {
+      "IQ": 97,
+      "POS": 97,
+      "REF": 96,
+      "GLV": 96
+    },
+    "achKey": "shifts20",
+    "unlockRule": "Complete 20 total Hockey IQ shifts!"
+  },
+  {
+    "id": 139,
+    "nhlId": null,
+    "img": "img/zamboni.png",
+    "name": "The Zamboni Driver",
+    "team": "ORL",
+    "pos": "G",
+    "num": 0,
+    "ovr": 99,
+    "rarity": "diamond",
+    "pool": "pack",
+    "series": 2,
+    "c1": "#0369a1",
+    "c2": "#0d9488",
+    "trait": "\ud83d\udc8e Fresh-Ice Legend",
+    "highlight": "Diamond Chase 1/4 \u2022 Undefeated Emergency Goalie!",
+    "stats": {
+      "IQ": 99,
+      "POS": 99,
+      "REF": 98,
+      "GLV": 99
+    }
+  },
+  {
+    "id": 140,
+    "nhlId": null,
+    "img": "img/referee.png",
+    "name": "The Referee",
+    "team": "NHL",
+    "pos": "C",
+    "num": 99,
+    "ovr": 98,
+    "rarity": "diamond",
+    "pool": "pack",
+    "series": 2,
+    "c1": "#1e293b",
+    "c2": "#0284c7",
+    "trait": "\ud83d\udc8e Stripes & Whistle",
+    "highlight": "Diamond Chase 2/4 \u2022 Always Spots the Offside!",
+    "stats": {
+      "IQ": 99,
+      "SPD": 97,
+      "SHT": 95,
+      "DEF": 99
+    }
+  },
+  {
+    "id": 141,
+    "nhlId": null,
+    "img": "img/vintage-mask.png",
+    "name": "1970s Goalie Mask",
+    "team": "ORL",
+    "pos": "G",
+    "num": 1,
+    "ovr": 99,
+    "rarity": "diamond",
+    "pool": "pack",
+    "series": 2,
+    "c1": "#0f766e",
+    "c2": "#7c3aed",
+    "trait": "\ud83d\udc8e Old-School Iron",
+    "highlight": "Diamond Chase 3/4 \u2022 Classic Fiberglass Brick Wall!",
+    "stats": {
+      "IQ": 99,
+      "POS": 99,
+      "REF": 99,
+      "GLV": 98
+    }
+  },
+  {
+    "id": 142,
+    "nhlId": null,
+    "img": "img/tape-ball.png",
+    "name": "The Lucky Tape Ball",
+    "team": "ORL",
+    "pos": "RD",
+    "num": 88,
+    "ovr": 98,
+    "rarity": "diamond",
+    "pool": "pack",
+    "series": 2,
+    "c1": "#0c4a6e",
+    "c2": "#d97706",
+    "trait": "\ud83d\udc8e Dressing-Room Relic",
+    "highlight": "Diamond Chase 4/4 \u2022 47 Rolls of Pure Luck!",
+    "stats": {
+      "IQ": 98,
+      "SPD": 98,
+      "SHT": 98,
+      "DEF": 99
+    }
+  },
+  {
+    "id": 143,
+    "nhlId": 8482740,
+    "name": "Wyatt Johnston",
+    "team": "DAL",
+    "pos": "C",
+    "num": 53,
+    "ovr": 94,
+    "rarity": "holo",
+    "series": 2,
+    "c1": "#006847",
+    "c2": "#111827",
+    "trait": "\ud83c\udfaf Clutch Two-Way Star",
+    "highlight": "Series 2 \u2022 Stars Scoring Leader & Playoff Hero",
+    "stats": {
+      "IQ": 95,
+      "SPD": 93,
+      "SHT": 94,
+      "DEF": 92
+    }
+  },
+  {
+    "id": 144,
+    "nhlId": 8483457,
+    "name": "Lane Hutson",
+    "team": "MTL",
+    "pos": "LD",
+    "num": 48,
+    "ovr": 94,
+    "rarity": "holo",
+    "series": 2,
+    "c1": "#af1e2d",
+    "c2": "#192168",
+    "trait": "\ud83e\ude84 Ankle-Breaker D",
+    "highlight": "Series 2 \u2022 Calder Winner & Assist Machine",
+    "stats": {
+      "IQ": 97,
+      "SPD": 96,
+      "SHT": 88,
+      "DEF": 90
+    }
+  },
+  {
+    "id": 145,
+    "nhlId": 8484873,
+    "name": "Cole Hutson",
+    "team": "WSH",
+    "pos": "LD",
+    "num": 44,
+    "ovr": 92,
+    "rarity": "gold",
+    "series": 2,
+    "c1": "#041e42",
+    "c2": "#c8102e",
+    "trait": "\ud83d\udd25 Rookie Scoring Leader",
+    "highlight": "Series 2 \u2022 Electric Capitals Rookie Blue-Liner",
+    "stats": {
+      "IQ": 94,
+      "SPD": 94,
+      "SHT": 91,
+      "DEF": 88
+    }
+  },
+  {
+    "id": 146,
+    "nhlId": 8484984,
+    "name": "Ivan Demidov",
+    "team": "MTL",
+    "pos": "RW",
+    "num": 93,
+    "ovr": 92,
+    "rarity": "gold",
+    "series": 2,
+    "c1": "#af1e2d",
+    "c2": "#192168",
+    "trait": "\u2728 Silk-Mitt Phenom",
+    "highlight": "Series 2 \u2022 Habs Dynamic Young Playmaker",
+    "stats": {
+      "IQ": 94,
+      "SPD": 94,
+      "SHT": 93,
+      "DEF": 85
+    }
+  },
+  {
+    "id": 147,
+    "nhlId": 8484153,
+    "name": "Leo Carlsson",
+    "team": "ANA",
+    "pos": "C",
+    "num": 91,
+    "ovr": 92,
+    "rarity": "gold",
+    "series": 2,
+    "c1": "#f47a38",
+    "c2": "#111827",
+    "trait": "\ud83e\udd86 6'3\" Franchise Pivot",
+    "highlight": "Series 2 \u2022 Ducks Smooth-Skating #1 Center",
+    "stats": {
+      "IQ": 93,
+      "SPD": 92,
+      "SHT": 92,
+      "DEF": 89
+    }
+  },
+  {
+    "id": 148,
+    "nhlId": 8483431,
+    "name": "Logan Cooley",
+    "team": "UTA",
+    "pos": "C",
+    "num": 92,
+    "ovr": 92,
+    "rarity": "gold",
+    "series": 2,
+    "c1": "#09090b",
+    "c2": "#69b3e7",
+    "trait": "\u26a1 Mammoth Speedster",
+    "highlight": "Series 2 \u2022 Utah All-Star Center & Dangler",
+    "stats": {
+      "IQ": 92,
+      "SPD": 96,
+      "SHT": 91,
+      "DEF": 86
+    }
+  },
+  {
+    "id": 149,
+    "nhlId": 8482105,
+    "name": "Jake Sanderson",
+    "team": "OTT",
+    "pos": "LD",
+    "num": 85,
+    "ovr": 92,
+    "rarity": "gold",
+    "series": 2,
+    "c1": "#c52032",
+    "c2": "#111827",
+    "trait": "\ud83d\ude80 Turbo Shutdown D",
+    "highlight": "Series 2 \u2022 Team USA & Senators #1 Defenseman",
+    "stats": {
+      "IQ": 93,
+      "SPD": 95,
+      "SHT": 88,
+      "DEF": 94
+    }
+  },
+  {
+    "id": 150,
+    "nhlId": 8481611,
+    "name": "Pyotr Kochetkov",
+    "team": "CAR",
+    "pos": "G",
+    "num": 52,
+    "ovr": 92,
+    "rarity": "gold",
+    "series": 2,
+    "c1": "#cc0000",
+    "c2": "#111827",
+    "trait": "\ud83c\udf00 Fearless Poke-Check",
+    "highlight": "Series 2 \u2022 Hurricanes Dominant Crease Wall",
+    "stats": {
+      "IQ": 92,
+      "POS": 92,
+      "REF": 94,
+      "GLV": 92
+    }
+  },
+  {
+    "id": 151,
+    "nhlId": 8482122,
+    "name": "Brock Faber",
+    "team": "MIN",
+    "pos": "RD",
+    "num": 7,
+    "ovr": 91,
+    "rarity": "silver",
+    "series": 2,
+    "c1": "#154734",
+    "c2": "#a6192e",
+    "trait": "\ud83d\udee1\ufe0f 25-Min Ironman",
+    "highlight": "Series 2 \u2022 Elite Gap Control & Shutdown D",
+    "stats": {
+      "IQ": 93,
+      "SPD": 92,
+      "SHT": 85,
+      "DEF": 94
+    }
+  },
+  {
+    "id": 152,
+    "nhlId": 8481581,
+    "name": "Thomas Harley",
+    "team": "DAL",
+    "pos": "LD",
+    "num": 55,
+    "ovr": 90,
+    "rarity": "silver",
+    "series": 2,
+    "c1": "#006847",
+    "c2": "#111827",
+    "trait": "\u2b50 OT Rocket Shot",
+    "highlight": "Series 2 \u2022 Smooth-Skating Stars Defenseman",
+    "stats": {
+      "IQ": 91,
+      "SPD": 92,
+      "SHT": 90,
+      "DEF": 90
+    }
+  },
+  {
+    "id": 153,
+    "nhlId": 8484387,
+    "name": "Matvei Michkov",
+    "team": "PHI",
+    "pos": "RW",
+    "num": 39,
+    "ovr": 90,
+    "rarity": "silver",
+    "series": 2,
+    "c1": "#f74902",
+    "c2": "#111827",
+    "trait": "\ud83c\udfa9 Michigan Threat",
+    "highlight": "Series 2 \u2022 Flyers Creative Scoring Wizard",
+    "stats": {
+      "IQ": 92,
+      "SPD": 90,
+      "SHT": 93,
+      "DEF": 82
+    }
+  },
+  {
+    "id": 154,
+    "nhlId": 8481692,
+    "name": "Dustin Wolf",
+    "team": "CGY",
+    "pos": "G",
+    "num": 32,
+    "ovr": 90,
+    "rarity": "silver",
+    "series": 2,
+    "c1": "#c8102e",
+    "c2": "#f1be48",
+    "trait": "\ud83d\udc3a Lightning Reflexes",
+    "highlight": "Series 2 \u2022 Flames Quick-Feet Starter",
+    "stats": {
+      "IQ": 91,
+      "POS": 90,
+      "REF": 93,
+      "GLV": 91
+    }
+  },
+  {
+    "id": 155,
+    "nhlId": 8484170,
+    "name": "Jacob Fowler",
+    "team": "MTL",
+    "pos": "G",
+    "num": 32,
+    "ovr": 89,
+    "rarity": "silver",
+    "series": 2,
+    "c1": "#af1e2d",
+    "c2": "#192168",
+    "trait": "\ud83e\uddf1 Rookie Wins Leader",
+    "highlight": "Series 2 \u2022 Calm Canadiens Rookie Netminder",
+    "stats": {
+      "IQ": 90,
+      "POS": 90,
+      "REF": 90,
+      "GLV": 89
+    }
+  },
+  {
+    "id": 156,
+    "nhlId": 8482137,
+    "name": "Yaroslav Askarov",
+    "team": "SJS",
+    "pos": "G",
+    "num": 30,
+    "ovr": 89,
+    "rarity": "silver",
+    "series": 2,
+    "c1": "#006d75",
+    "c2": "#111827",
+    "trait": "\ud83e\udd88 Right-Catch Flash",
+    "highlight": "Series 2 \u2022 Athletic Sharks Young Starter",
+    "stats": {
+      "IQ": 89,
+      "POS": 89,
+      "REF": 92,
+      "GLV": 90
+    }
+  },
+  {
+    "id": 157,
+    "nhlId": 8478178,
+    "name": "Darren Raddysh",
+    "team": "TOR",
+    "pos": "RD",
+    "num": 43,
+    "ovr": 87,
+    "rarity": "base",
+    "series": 2,
+    "c1": "#00205b",
+    "c2": "#0d9488",
+    "trait": "\ud83c\udf41 Heavy Point Shot",
+    "highlight": "Series 2 \u2022 Maple Leafs Right-Shot Defenseman",
+    "stats": {
+      "IQ": 88,
+      "SPD": 86,
+      "SHT": 89,
+      "DEF": 87
+    }
+  },
+  {
+    "id": 158,
+    "nhlId": 8478057,
+    "name": "Dakota Joshua",
+    "team": "TOR",
+    "pos": "LW",
+    "num": 81,
+    "ovr": 86,
+    "rarity": "base",
+    "series": 2,
+    "c1": "#00205b",
+    "c2": "#0d9488",
+    "trait": "\ud83d\udd28 Net-Front Hammer",
+    "highlight": "Series 2 \u2022 Physical 6'3\" Leafs Power Forward",
+    "stats": {
+      "IQ": 86,
+      "SPD": 85,
+      "SHT": 86,
+      "DEF": 88
+    }
+  },
+  {
+    "id": 159,
+    "nhlId": 8485395,
+    "name": "James Hagens",
+    "team": "BOS",
+    "pos": "C",
+    "num": 44,
+    "ovr": 88,
+    "rarity": "base",
+    "series": 2,
+    "c1": "#111827",
+    "c2": "#ffb81c",
+    "trait": "\ud83d\udc3b Playmaking Rookie",
+    "highlight": "Series 2 \u2022 Bruins Dynamic Young Center",
+    "stats": {
+      "IQ": 90,
+      "SPD": 91,
+      "SHT": 88,
+      "DEF": 85
+    }
+  },
+  {
+    "id": 160,
+    "nhlId": 8485402,
+    "name": "Michael Misa",
+    "team": "SJS",
+    "pos": "C",
+    "num": 77,
+    "ovr": 88,
+    "rarity": "base",
+    "series": 2,
+    "c1": "#006d75",
+    "c2": "#111827",
+    "trait": "\u26a1 Exceptional Talent",
+    "highlight": "Series 2 \u2022 Sharks Skilled Rookie Forward",
+    "stats": {
+      "IQ": 90,
+      "SPD": 91,
+      "SHT": 89,
+      "DEF": 85
+    }
   }
 ];
 
 window.RARITY_META = {
-  base:   { label: "BASE",         dupePucks: 15,  rank: 1 },
-  silver: { label: "SILVER",       dupePucks: 30,  rank: 2 },
-  gold:   { label: "ALL-STAR",     dupePucks: 65,  rank: 3 },
-  holo:   { label: "ULTRA HOLO",   dupePucks: 150, rank: 4 },
-  mythic: { label: "🔥 MYTHIC",    dupePucks: 300, rank: 5 }
+  base:        { label: "BASE",          dupePucks: 10,  rank: 1 },
+  silver:      { label: "SILVER",        dupePucks: 20,  rank: 2 },
+  gold:        { label: "ALL-STAR",      dupePucks: 45,  rank: 3 },
+  holo:        { label: "ULTRA HOLO",    dupePucks: 90,  rank: 4 },
+  coach:       { label: "📋 COACH ONLY", dupePucks: 100, rank: 5 },
+  achievement: { label: "🏆 ACHIEVED",   dupePucks: 100, rank: 5 },
+  mythic:      { label: "🔥 MYTHIC",     dupePucks: 175, rank: 6 },
+  diamond:     { label: "💎 DIAMOND",    dupePucks: 250, rank: 7 }
 };
 
 window.getHeadshotUrl = function(nhlId) {
   return "https://assets.nhle.com/mugs/nhl/latest/" + nhlId + ".png";
+};
+
+window.getCardImageUrl = function(card) {
+  if (!card) return "logo.png";
+  if (card.img) return card.img;
+  if (card.nhlId) return window.getHeadshotUrl(card.nhlId);
+  return "logo.png";
 };
