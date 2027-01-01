@@ -2827,3 +2827,296 @@ html, body {
 .deck-area {
   height: 454px;
 }
+
+
+/* =========================================================
+   V4.2 PHOTOREALISTIC ARENA BACKDROPS & REALISM PASS
+   - 5 Pre-Rendered Arena/Foil JPG Backdrops (~180 KB total)
+   - Foil Shimmer Behind Player (Zero Face/Jersey Washout!)
+   - Flush Team-Colored Pennant Crest & Larger NHL Logos
+   - Team-Tinted Nameplates + Tighter Duplicate Stacks
+   - Preserves Taller 2.5 / 3.45 Hockey Card Proportions!
+   ========================================================= */
+
+/* Slightly tighter metallic outer rim so the baked-in backdrop bezel aligns cleanly */
+.hockey-card {
+  padding: 2.5px;
+  border-radius: 9px;
+}
+.hero-card {
+  padding: 4px;
+  border-radius: 12px;
+}
+
+/* Photorealistic Pre-Rendered Arena & Foil Backdrops */
+.hc-arena-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #0b1420;
+  background-image: url("img/card-bg-base.jpg?v=4.2");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+
+/* Subtle bottom vignette over the lower ice so the player's jersey pops cleanly above the nameplate */
+.hc-arena-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 13, 22, 0.24) 0%,
+    rgba(6, 13, 22, 0.0) 24%,
+    rgba(6, 13, 22, 0.05) 58%,
+    rgba(4, 10, 18, 0.78) 100%
+  );
+}
+
+/* Tier-Specific Backdrops */
+.hockey-card.rarity-base .hc-arena-bg,
+.hockey-card.rarity-silver .hc-arena-bg,
+.hockey-card.rarity-holo .hc-arena-bg {
+  background-image: url("img/card-bg-base.jpg?v=4.2");
+}
+.hockey-card.rarity-gold .hc-arena-bg {
+  background-image: url("img/card-bg-gold.jpg?v=4.2");
+}
+.hockey-card.rarity-diamond .hc-arena-bg {
+  background-image: url("img/card-bg-diamond.jpg?v=4.2");
+}
+.hockey-card.rarity-mythic .hc-arena-bg {
+  background-image: url("img/card-bg-mythic.jpg?v=4.2");
+}
+.hockey-card.rarity-coach .hc-arena-bg,
+.hockey-card.rarity-achievement .hc-arena-bg {
+  background-image: url("img/card-bg-special.jpg?v=4.2");
+}
+
+/* Pro Shop Personal Card Frame Backdrop Upgrades */
+.hockey-card.frame-ice_shatter .hc-arena-bg,
+.hockey-card.frame-diamond_prism .hc-arena-bg {
+  background-image: url("img/card-bg-diamond.jpg?v=4.2") !important;
+}
+.hockey-card.frame-neon_teal .hc-arena-bg {
+  background-image: url("img/card-bg-special.jpg?v=4.2") !important;
+}
+.hockey-card.frame-playoff_flame .hc-arena-bg {
+  background-image: url("img/card-bg-gold.jpg?v=4.2") !important;
+}
+
+/* Locked cards keep dark clean card-back instead of arena photo */
+.hockey-card.locked .hc-arena-bg {
+  display: none;
+}
+
+/* ---------- CRITICAL FIX: Move Prismatic Foil BEHIND the Player Cutout! ---------- */
+/* Prevents the hazy rainbow smudge over faces & jerseys seen in v4.1 */
+.foil-cracked {
+  z-index: 1;
+  opacity: 0 !important; /* Replaced by photorealistic card-bg-diamond.jpg shards! */
+}
+
+.foil-prism {
+  z-index: 1; /* Sits BETWEEN arena photo (0) and player portrait (2)! */
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+}
+.rarity-holo .foil-prism {
+  opacity: 0.44;
+  background-image: conic-gradient(
+    from 210deg at var(--bg-x, 50%) var(--bg-y, 35%),
+    rgba(56, 189, 248, 0.45),
+    rgba(168, 85, 247, 0.42),
+    rgba(236, 72, 153, 0.40),
+    rgba(253, 224, 71, 0.36),
+    rgba(45, 212, 191, 0.45),
+    rgba(56, 189, 248, 0.45)
+  );
+  animation: prismDrift 9s ease-in-out infinite alternate;
+}
+.rarity-mythic .foil-prism {
+  opacity: 0.36;
+  background-image: conic-gradient(
+    from 180deg at var(--bg-x, 50%) var(--bg-y, 32%),
+    rgba(253, 224, 71, 0.42),
+    rgba(244, 114, 182, 0.38),
+    rgba(56, 189, 248, 0.42),
+    rgba(167, 139, 250, 0.38),
+    rgba(253, 224, 71, 0.42)
+  );
+  animation: prismDrift 7s ease-in-out infinite alternate;
+}
+.rarity-diamond .foil-prism {
+  opacity: 0.30;
+  background-image: radial-gradient(
+    circle at var(--bg-x, 50%) var(--bg-y, 32%),
+    rgba(224, 242, 254, 0.55) 0%,
+    rgba(56, 189, 248, 0.28) 42%,
+    transparent 74%
+  );
+}
+.rarity-gold .foil-prism {
+  opacity: 0.20;
+}
+.rarity-achievement .foil-prism {
+  opacity: 0.32;
+  background-image: radial-gradient(
+    circle at var(--bg-x, 50%) var(--bg-y, 30%),
+    rgba(196, 181, 253, 0.50) 0%,
+    rgba(253, 224, 71, 0.28) 45%,
+    transparent 75%
+  );
+}
+.hockey-card.is-tilting .foil-prism {
+  opacity: 0.58;
+}
+
+/* Crisp Glass Specular Glare ON TOP — transparent at rest, pops realistically on tilt */
+.foil-glare {
+  z-index: 6;
+  mix-blend-mode: overlay;
+  opacity: 0.22;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 20%),
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.14) 26%,
+    transparent 62%
+  );
+}
+.hockey-card.is-tilting .foil-glare {
+  opacity: 0.85;
+}
+
+/* Corner Sparkle Glints (Keep away from center face!) */
+.foil-sparkle {
+  z-index: 7;
+  background-image:
+    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.96) 0, rgba(255, 255, 255, 0) 2.4px),
+    radial-gradient(circle at 83% 22%, rgba(254, 240, 138, 0.98) 0, rgba(254, 240, 138, 0) 2.6px),
+    radial-gradient(circle at 12% 56%, rgba(186, 230, 253, 0.92) 0, rgba(186, 230, 253, 0) 2.1px),
+    radial-gradient(circle at 88% 54%, rgba(255, 255, 255, 0.94) 0, rgba(255, 255, 255, 0) 2.1px);
+}
+
+/* Keep Hero Watermark cleanly behind the player cutout */
+.hero-card .card-watermark {
+  z-index: 1;
+  opacity: 0.12;
+}
+.hero-card .hc-stage,
+.mini-card .mini-stage {
+  z-index: 2;
+}
+
+/* ---------- Flush Team-Colored Pennant Crest (Larger NHL Logos!) ---------- */
+.team-crest-box {
+  background: linear-gradient(180deg, var(--c1, #0f172a) 0%, rgba(6, 13, 22, 0.94) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%);
+  padding: 3px 5px 7px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+}
+.mini-card .mini-top {
+  padding: 0 5px 0 5px;
+}
+.mini-card .team-crest-box {
+  min-width: 28px;
+  padding: 2.5px 4px 6px;
+}
+.mini-card .team-crest-code {
+  font-size: 10.5px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.mini-card .team-crest-img {
+  width: 21px;
+  height: 21px;
+}
+.mini-card .ovr-shield-wrap {
+  margin-top: 3px;
+}
+
+.hero-card .hc-stage {
+  padding: 0 10px 0;
+}
+.hero-card .team-crest-box {
+  min-width: 52px;
+  padding: 4px 8px 10px;
+}
+.hero-card .team-crest-code {
+  font-size: 14px;
+}
+.hero-card .team-crest-img {
+  width: 34px;
+  height: 34px;
+}
+.hero-card .hc-top-mid {
+  margin-top: 8px;
+}
+.hero-card .ovr-shield-wrap {
+  margin-top: 6px;
+}
+
+/* ---------- Team-Tinted Sports Nameplate (Not Flat Black!) ---------- */
+.mini-card .mini-plate {
+  background: linear-gradient(
+    180deg,
+    var(--c1, #0b1c30) 0%,
+    rgba(6, 13, 24, 0.96) 55%,
+    rgba(4, 9, 16, 0.99) 100%
+  );
+  border-top: 2px solid rgba(255, 255, 255, 0.48);
+  padding: 4px 4px 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 -4px 12px rgba(0, 0, 0, 0.55);
+}
+.hero-card .hc-plate {
+  background: linear-gradient(
+    180deg,
+    var(--c1, #0b1c30) 0%,
+    rgba(7, 15, 27, 0.96) 28%,
+    rgba(4, 9, 16, 0.99) 100%
+  );
+  border-top: 2.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 -6px 16px rgba(0, 0, 0, 0.6);
+}
+.rarity-gold .mini-plate,
+.rarity-mythic .mini-plate,
+.rarity-gold .hc-plate,
+.rarity-mythic .hc-plate { border-top-color: #fde047; }
+.rarity-diamond .mini-plate,
+.rarity-diamond .hc-plate { border-top-color: #bae6fd; }
+.rarity-coach .mini-plate,
+.rarity-coach .hc-plate { border-top-color: #5eead4; }
+.rarity-achievement .mini-plate,
+.rarity-achievement .hc-plate { border-top-color: #c4b5fd; }
+
+/* Make player portrait slightly fuller & crisp against arena ice */
+.mini-card .mini-img {
+  width: 92%;
+  height: 92%;
+  max-width: 96px;
+  max-height: 96px;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.78));
+}
+.hero-card .hc-portrait {
+  width: 164px;
+  height: 164px;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.8));
+}
+
+/* ---------- Tighter, Cleaner Duplicate Stacks (No Neighbor Collisions!) ---------- */
+.binder-grid {
+  gap: 14px 10px;
+}
+.dupe-stack-wrap.stack-2 .dupe-edge.e1 {
+  transform: translate(3.5px, -3.5px) rotate(2.3deg);
+}
+.dupe-stack-wrap.stack-3 .dupe-edge.e1 {
+  transform: translate(3px, -3px) rotate(2.0deg);
+}
+.dupe-stack-wrap.stack-3 .dupe-edge.e2 {
+  transform: translate(5.5px, -5.5px) rotate(4.0deg);
+}

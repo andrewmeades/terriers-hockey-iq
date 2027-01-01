@@ -1916,7 +1916,7 @@
     ctx.fill();
     ctx.restore();
 
-    // Inner Card Face
+    // Inner Card Face (Photorealistic Arena Backdrop + Safe Gradient Fallback)
     roundRectPath(ctx, 38, 38, W - 76, H - 76, 13);
     const cg = ctx.createLinearGradient(38, 38, W - 38, H - 38);
     cg.addColorStop(0, card.c1);
@@ -1925,27 +1925,26 @@
     ctx.fillStyle = cg;
     ctx.fill();
 
-    // Arena glass/boards & subtle rainbow foil inside inner clip
+    const bgFile = (card.frame === "ice_shatter" || card.frame === "diamond_prism")
+      ? "img/card-bg-diamond.jpg"
+      : (card.frame === "neon_teal"
+        ? "img/card-bg-special.jpg"
+        : (card.frame === "playoff_flame" || card.rarity === "gold"
+          ? "img/card-bg-gold.jpg"
+          : (card.rarity === "mythic" ? "img/card-bg-mythic.jpg" : "img/card-bg-base.jpg")));
+    const bgPhoto = await loadImageSafe(bgFile, false);
+
     ctx.save();
     roundRectPath(ctx, 38, 38, W - 76, H - 76, 13);
     ctx.clip();
-    const arenaGrad = ctx.createLinearGradient(0, 38, 0, 560);
-    arenaGrad.addColorStop(0, "rgba(6,13,22,0.38)");
-    arenaGrad.addColorStop(0.68, "rgba(226,232,240,0.22)");
-    arenaGrad.addColorStop(0.76, "rgba(248,250,252,0.30)");
-    arenaGrad.addColorStop(0.82, "rgba(220,38,38,0.24)");
-    arenaGrad.addColorStop(1, "rgba(6,13,22,0.92)");
-    ctx.fillStyle = arenaGrad;
-    ctx.fillRect(38, 38, W - 76, 522);
-
-    if (card.rarity === "mythic" || card.frame === "diamond_prism") {
-      const prism = ctx.createLinearGradient(38, 38, W - 38, 520);
-      prism.addColorStop(0, "rgba(255,0,128,0.16)");
-      prism.addColorStop(0.35, "rgba(253,224,71,0.18)");
-      prism.addColorStop(0.65, "rgba(56,189,248,0.20)");
-      prism.addColorStop(1, "rgba(168,85,247,0.16)");
-      ctx.fillStyle = prism;
-      ctx.fillRect(38, 38, W - 76, 520);
+    if (bgPhoto) {
+      ctx.drawImage(bgPhoto, 38, 38, W - 76, H - 76);
+      const vig = ctx.createLinearGradient(0, 38, 0, 520);
+      vig.addColorStop(0, "rgba(6,13,22,0.22)");
+      vig.addColorStop(0.65, "rgba(6,13,22,0.06)");
+      vig.addColorStop(1, "rgba(6,13,22,0.72)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(38, 38, W - 76, 482);
     }
     ctx.restore();
 
@@ -2826,6 +2825,18 @@
       cg.addColorStop(1, card.c2);
       ctx.fillStyle = cg;
       ctx.fill();
+      const s6BgFile = card.rarity === "diamond" ? "img/card-bg-diamond.jpg"
+        : (card.rarity === "mythic" ? "img/card-bg-mythic.jpg"
+        : (card.rarity === "gold" ? "img/card-bg-gold.jpg"
+        : ((card.rarity === "coach" || card.rarity === "achievement") ? "img/card-bg-special.jpg" : "img/card-bg-base.jpg")));
+      const s6Bg = await loadImageSafe(s6BgFile, false);
+      if (s6Bg) {
+        ctx.save();
+        roundRectPath(ctx, x, y, CW, CH, 20);
+        ctx.clip();
+        ctx.drawImage(s6Bg, x, y, CW, CH);
+        ctx.restore();
+      }
       ctx.strokeStyle = borderColors[card.rarity] || "#14b8a6";
       ctx.lineWidth = (card.rarity === "mythic" || card.rarity === "diamond") ? 6 : 4;
       ctx.stroke();
