@@ -465,7 +465,7 @@
     return `--c1:${card.c1 || "#0f2942"};--c2:${card.c2 || "#09131e"};`;
   }
 
-  function renderTeamCrestHTML(card, isLocked = false) {
+  function renderTeamCrestHTML(card, isLocked = false, lazy = false) {
     const teamCode = isLocked ? (
       card.rarity === "diamond" ? "ICE"
       : (card.rarity === "mythic" ? "MYT"
@@ -479,10 +479,11 @@
 
     const logoSrc = window.getTeamLogoUrl(card.team);
     const orlCls = card.team === "ORL" ? " orl-crest" : "";
+    const lazyAttr = lazy ? ' loading="lazy" decoding="async"' : ' decoding="async"';
     return `
       <div class="team-crest-box">
         <span class="team-crest-code">${card.team}</span>
-        <img src="${logoSrc}" alt="${card.team}" class="team-crest-img${orlCls}" onerror="this.style.display='none';" />
+        <img src="${logoSrc}" alt="${card.team}" class="team-crest-img${orlCls}"${lazyAttr} onerror="this.style.display='none';" />
       </div>
     `;
   }
@@ -604,7 +605,7 @@
         : `<img src="logo.png" alt="Terriers" class="mini-img" style="width:66px;height:66px;margin-bottom:8px;background:#fff;border-radius:50%;padding:5px;" />`;
     } else {
       const src = window.getCardImageUrl(card);
-      imgHTML = `<img src="${src}" alt="${card.name}" class="mini-img"
+      imgHTML = `<img src="${src}" alt="${card.name}" class="mini-img" loading="lazy" decoding="async"
            onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
          <div class="hc-jersey-fallback" style="display:none;width:54px;height:54px;border-width:2px;margin-bottom:10px;">
            <span style="font-size:16px;">#${card.num}</span>
@@ -619,10 +620,10 @@
     const cardInner = `
       <div class="hockey-card mini-card rarity-${locked ? "base" : card.rarity}${frameCls} ${locked ? "locked" : ""}${lockedExtraCls}" style="${colorVars}">
         <div class="hc-inner">
-          ${locked ? "" : `<div class="hc-arena-bg"></div>${renderFoilLayersHTML()}`}
+          ${locked ? "" : `<div class="hc-arena-bg"></div>`}
           <div class="mini-stage">
             <div class="mini-top">
-              ${renderTeamCrestHTML(card, locked)}
+              ${renderTeamCrestHTML(card, locked, true)}
               ${renderOvrShieldHTML(locked ? "??" : card.ovr, "OVR")}
             </div>
             <div class="mini-img-wrap">${imgHTML}</div>
@@ -1793,23 +1794,7 @@
       return `<div class="binder-cell" data-cid="${card.id}" data-locked="${locked ? "1" : "0"}">${renderMiniCardHTML(card, cnt, locked, true)}</div>`;
     }).join("");
 
-    document.querySelectorAll("#binderGrid > .binder-cell").forEach((el) => {
-      el.addEventListener("click", () => {
-        const cid = Number(el.dataset.cid);
-        if (el.dataset.locked === "1") {
-          const c = getCardById(cid);
-          if (c && c.unlockRule) {
-            showToast(c.unlockRule);
-          } else if (c && c.rarity === "diamond") {
-            showToast("💎 Ultra-Rare Diamond Chase! Pull from packs or trade with a teammate!");
-          } else {
-            showToast("Play shifts or visit the Pro Shop to unlock this card!");
-          }
-        } else {
-          openInspector(cid);
-        }
-      });
-    });
+    // Click events handled by single delegated listener on #binderGrid
   }
 
   function openInspector(cardId) {
@@ -2551,7 +2536,6 @@
           <div class="hockey-card mini-card lineup-slot-card rarity-${card.rarity}${frameCls}" style="${colorVars}">
             <div class="hc-inner">
               <div class="hc-arena-bg"></div>
-              ${renderFoilLayersHTML()}
               <div class="mini-stage">
                 <div class="mini-top">
                   <span class="slot-badge-pos ${isNatural ? "natural" : ""}">${slot}${isNatural ? "★" : ""}</span>
@@ -3140,9 +3124,30 @@
     $("btnShareMyCard").addEventListener("click", sharePersonalCardImage);
     $("btnShareFromInspect").addEventListener("click", sharePersonalCardImage);
 
+    let binderSearchTimer = null;
     $("inpBinderSearch").addEventListener("input", (e) => {
       binderSearchText = e.target.value || "";
-      renderBinder();
+      clearTimeout(binderSearchTimer);
+      binderSearchTimer = setTimeout(renderBinder, 120);
+    });
+
+    // Single delegated click handler for all 160 binder cells (zero listener churn!)
+    $("binderGrid").addEventListener("click", (e) => {
+      const el = e.target.closest(".binder-cell");
+      if (!el) return;
+      const cid = Number(el.dataset.cid);
+      if (el.dataset.locked === "1") {
+        const c = getCardById(cid);
+        if (c && c.unlockRule) {
+          showToast(c.unlockRule);
+        } else if (c && c.rarity === "diamond") {
+          showToast("💎 Ultra-Rare Diamond Chase! Pull from packs or trade with a teammate!");
+        } else {
+          showToast("Play shifts or visit the Pro Shop to unlock this card!");
+        }
+      } else {
+        openInspector(cid);
+      }
     });
     document.querySelectorAll("#binderFilters .zone-pill").forEach((pill) => {
       pill.addEventListener("click", () => {
